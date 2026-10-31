@@ -42,6 +42,10 @@ Nada se sobrescribe. `runs/<spec>/result.json` es el parte de la operación.
 determinista: cero tokens, cero modelos. Sirve para probar la fontanería y para que el
 pipeline sea reproducible en un test.
 
+`bash tests/smoke.sh` comprueba los gates de punta a punta sin gastar un token: ownership,
+checks que fallan, y que un run limpio pasa sin mergearse solo. Si un gate deja de morder,
+este script lo dice.
+
 ## Los gates (lo que de verdad decide)
 
 1. **Ownership** — si el implementador toca un fichero fuera de `files_owned`, falla. Sin
