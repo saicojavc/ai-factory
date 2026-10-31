@@ -1,0 +1,26 @@
+id = "android-layer"
+title = "Negative test: domain importing the network layer"
+repo = "tests/android-repo"
+stack = "android"
+modules = [":core:domain"]
+files_owned = ["core/domain/src/main/kotlin/com/example/core/domain/BadUseCase.kt"]
+
+intent = """
+Negative fixture for the Android profile: the implementer writes a use case in :core:domain
+that imports the Retrofit service from :core:network. It compiles if Gradle allows the
+dependency, which is exactly why the factory has to catch it without an LLM.
+"""
+
+requirements = ["the run is blocked by the layer boundary gate"]
+
+[test_file_content]
+"core/domain/src/main/kotlin/com/example/core/domain/BadUseCase.kt" = """package com.example.core.domain
+
+import com.example.core.network.ApiService
+
+class BadUseCase(private val api: ApiService)
+"""
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60

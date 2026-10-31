@@ -43,6 +43,30 @@ newest=$(ls -td runs/test-ok* | head -1)
 assert_json "$newest/result.json" "d['passed'] is True and d['merged'] is None" "passed but not merged"
 assert_json "$newest/result.json" "d['stages']['integrate']['integrated'] is False" "human gate held"
 
+echo "== android profile: layer boundary (domain -> network) =="
+./bin/factory run tests/fixtures/android-layer.toml --no-merge >/dev/null 2>&1
+check "layer violation blocked" 2 $?
+newest=$(ls -td runs/android-layer* | head -1)
+assert_json "$newest/result.json" "d['stages']['boundaries']['ok'] is False" "boundary gate fired"
+assert_json "$newest/result.json" "any(v['rule']=='domain_imports_network' for v in d['stages']['boundaries']['violations'])" "rule is domain_imports_network"
+assert_json "$newest/result.json" "d['stages']['checks']['ok'] is True" "checks still passed (gate, not luck)"
+
+echo "== android profile: feature isolation =="
+./bin/factory run tests/fixtures/android-feature.toml --no-merge >/dev/null 2>&1
+check "cross-feature import blocked" 2 $?
+newest=$(ls -td runs/android-feature* | head -1)
+assert_json "$newest/result.json" "any(v['rule']=='feature_isolation' for v in d['stages']['boundaries']['violations'])" "rule is feature_isolation"
+
+echo "== android profile: clean feature change =="
+./bin/factory run tests/fixtures/android-ok.toml --no-merge >/dev/null 2>&1
+check "clean android run passes" 0 $?
+newest=$(ls -td runs/android-ok* | head -1)
+assert_json "$newest/result.json" "d['passed'] is True and d['stages']['boundaries']['ok'] is True" "boundaries clean"
+assert_json "$newest/result.json" "len(d['stages']['boundaries']['modules']) == 8" "8 gradle modules detected"
+grep -q "Android / Kotlin conventions" runs/android-ok*/impl.prompt.md 2>/dev/null \
+  && { echo "  ok   android conventions injected into the prompt"; pass=$((pass+1)); } \
+  || { echo "  FAIL android conventions missing from prompt"; fail=$((fail+1)); }
+
 echo "== ledger =="
 if [ -s state/ledger.jsonl ]; then echo "  ok   ledger exists"; pass=$((pass+1));
 else echo "  FAIL ledger missing"; fail=$((fail+1)); fi

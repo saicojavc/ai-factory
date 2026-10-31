@@ -61,7 +61,7 @@ def cmd_run(args) -> int:
     result = pipeline.run_spec(path, merge=True if args.merge else (False if args.no_merge else None))
     print(json.dumps({k: result[k] for k in ("spec", "passed", "merged", "branch", "files",
                                              "duration_s", "run")}, indent=2, ensure_ascii=False))
-    for name in ("implement", "review", "checks", "ownership", "gate"):
+    for name in ("implement", "review", "checks", "ownership", "boundaries", "gate"):
         st = result["stages"].get(name, {})
         if name == "review":
             print(f"  review: {st.get('verdict')}  blockers={len(st.get('blockers') or [])}")
@@ -73,6 +73,11 @@ def cmd_run(args) -> int:
         elif name == "ownership":
             if st.get("stray"):
                 print(f"  ownership: stray files {st['stray']}")
+        elif name == "boundaries":
+            vs = st.get("violations") or []
+            print(f"  boundaries: {len(vs)} violation(s) over {len(st.get('modules') or [])} modules")
+            for v in vs[:5]:
+                print(f"    {v['rule']}: {v['file']} -> {v.get('to_module')}")
         elif name == "implement":
             print(f"  implement: adapter={st.get('adapter')} {st.get('duration_s')}s ok={st.get('ok')}")
     return 0 if result["passed"] else 2

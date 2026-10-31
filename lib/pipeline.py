@@ -10,6 +10,7 @@ import agents
 import core
 import gitx
 import spec as specmod
+import stack_android
 
 
 def _write(path, text: str) -> None:
@@ -35,9 +36,14 @@ def _spec_block(spec: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _prompt(dept_file: str, body: str) -> str:
+def _prompt(dept_file: str, body: str, stack: str = "") -> str:
     base = (core.ROOT / "depts" / dept_file).read_text(encoding="utf-8")
-    return base.rstrip() + "\n\n---\n\n" + body
+    extra = ""
+    if stack:
+        frac = core.cfg().get("profiles", {}).get(stack, {}).get("conventions")
+        if frac and (core.ROOT / frac).exists():
+            extra = (core.ROOT / frac).read_text(encoding="utf-8").rstrip() + "\n\n---\n\n"
+    return extra + base.rstrip() + "\n\n---\n\n" + body
 
 
 def run_spec(spec_path, merge: bool | None = None) -> dict:
@@ -68,6 +74,7 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     stages: dict[str, dict] = {}
+    stack = str(spec.get("stack") or "").lower()
     t0 = time.time()
 
     def stage(name: str, **data) -> None:
@@ -80,7 +87,7 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
 
     # ---- department 1: implement -------------------------------------------
     impl_prompt = run_dir / "impl.prompt.md"
-    _write(impl_prompt, _prompt("implementer.md", _spec_block(spec)))
+    _write(impl_prompt, _prompt("implementer.md", _spec_block(spec), stack=stack))
     impl = agents.call("implement", impl_prompt, wt, {"spec": spec})
     _write(run_dir / "impl.log", impl["output"])
     stage("implement", ok=impl["ok"], adapter=impl["adapter"],
@@ -104,6 +111,13 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     else:
         stage("ownership", ok=True, stray=stray)
 
+    # ---- deterministic gate: module / layer boundaries (android) -----------
+    boundary_violations: list[dict] = []
+    if stack == "android":
+        boundary_violations = stack_android.violations(wt, produced, spec)
+        stage("boundaries", ok=not boundary_violations, violations=boundary_violations,
+              modules=stack_android.modules(wt))
+
     # ---- department 2: review (clean context) ------------------------------
     review_path = run_dir / "review.json"
     review_body = (
@@ -117,7 +131,7 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         + "Do not modify any file in the repository.\n"
     )
     rev_prompt = run_dir / "review.prompt.md"
-    _write(rev_prompt, _prompt("reviewer.md", review_body))
+    _write(rev_prompt, _prompt("reviewer.md", review_body, stack=stack))
     rev = agents.call("review", rev_prompt, wt, {"spec": spec, "review_path": str(review_path)})
     _write(run_dir / "review.log", rev["output"])
     verdict = _read_review(review_path)
@@ -128,8 +142,12 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     check_results = []
     checks_log = run_dir / "checks.log"
     lines = []
-    for cmd in spec.get("checks", {}).get("commands", []):
-        timeout = int(spec.get("checks", {}).get("timeout_s", 600))
+    commands = list(spec.get("checks", {}).get("commands", []))
+    if not commands and stack == "android":
+        commands = stack_android.default_checks(cfg)
+    profile_timeout = int(cfg.get("profiles", {}).get(stack, {}).get("timeout_s", 600))
+    for cmd in commands:
+        timeout = int(spec.get("checks", {}).get("timeout_s", profile_timeout))
         started = time.time()
         try:
             proc = subprocess.run(cmd, shell=True, cwd=str(wt), capture_output=True,
@@ -150,6 +168,7 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     passed = (
         impl["ok"] and not no_changes
         and stages["ownership"]["ok"]
+        and not boundary_violations
         and verdict["verdict"] == "pass"
         and len(verdict["blockers"]) <= limit
         and checks_ok

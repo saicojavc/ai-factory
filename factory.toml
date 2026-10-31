@@ -36,3 +36,18 @@ cmd = []
 [gates]
 enforce_ownership = true
 max_blockers = 0
+
+# ---- stack profiles ----------------------------------------------------------
+# A spec opts in with `stack = "android"`. The profile supplies the conventions
+# fragment injected into the prompts (depts/android.md) and the default checks when a
+# spec declares none. The layer/module boundary gate (lib/stack_android.py) is on
+# whenever stack = "android", because it reads the repo's own settings.gradle.kts.
+[profiles.android]
+timeout_s = 1800
+conventions = "depts/android.md"
+checks = [
+  "./gradlew --offline :app:testDebugUnitTest",
+  "./gradlew --offline :app:lintDebug",
+  "./gradlew --offline detekt",
+]
+

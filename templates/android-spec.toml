@@ -1,0 +1,33 @@
+id = "feature-example"
+title = "Login: exponer el estado de carga en LoginViewModel"
+repo = "~/repos/mi-app"
+stack = "android"
+
+# Modules this spec may touch. Anything outside fails module_scope.
+modules = [":feature:login", ":core:ui"]
+depends_on = []
+
+# Exact files. This is the collision boundary and the ownership gate.
+files_owned = [
+  "feature/login/src/main/kotlin/com/example/feature/login/LoginViewModel.kt",
+  "feature/login/src/main/kotlin/com/example/feature/login/LoginScreen.kt",
+]
+
+intent = """
+La pantalla de login debe mostrar un estado de carga mientras se resuelve el usuario y un
+error inline si la llamada falla, sin salir de la pantalla ni bloquear la entrada.
+"""
+
+requirements = [
+  "LoginViewModel expone state: StateFlow<LoginUiState> con Loading, Ready y Error(message)",
+  "El error se produce capturando la excepción del use case, no dejándola propagar",
+  "LoginScreen usa collectAsStateWithLifecycle y no contiene lógica de negocio",
+  "Un test JVM de LoginViewModel cubre éxito y fallo con runTest",
+]
+
+[checks]
+commands = [
+  "./gradlew --offline :feature:login:testDebugUnitTest",
+  "./gradlew --offline detekt",
+]
+timeout_s = 900

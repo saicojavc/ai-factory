@@ -1,0 +1,25 @@
+id = "android-feature-cross"
+title = "Negative test: one feature importing another feature"
+repo = "tests/android-repo"
+stack = "android"
+modules = [":feature:login"]
+files_owned = ["feature/login/src/main/kotlin/com/example/feature/login/CrossFeature.kt"]
+
+intent = """
+Negative fixture: :feature:login imports a ViewModel from :feature:home. Nothing in Gradle
+forbids it, and it quietly couples two screens that should be independent.
+"""
+
+requirements = ["the run is blocked by the feature isolation gate"]
+
+[test_file_content]
+"feature/login/src/main/kotlin/com/example/feature/login/CrossFeature.kt" = """package com.example.feature.login
+
+import com.example.feature.home.HomeViewModel
+
+class CrossFeature(private val home: HomeViewModel)
+"""
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60

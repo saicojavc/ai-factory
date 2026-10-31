@@ -1,0 +1,17 @@
+id = "android-ok"
+title = "Positive test: a feature change that respects every boundary"
+repo = "tests/android-repo"
+stack = "android"
+modules = [":feature:login"]
+files_owned = ["feature/login/src/main/kotlin/com/example/feature/login/LoginViewModel.kt"]
+
+intent = """
+Positive fixture for the Android profile: a ViewModel in :feature:login that depends on
+:core:domain only. Boundaries clean, checks pass, run must pass the gate.
+"""
+
+requirements = ["the run passes the boundary gate", "nothing merges without --merge"]
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60

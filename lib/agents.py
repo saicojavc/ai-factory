@@ -71,6 +71,11 @@ def _stub(role: str, cwd, ctx: dict) -> tuple[bool, str]:
                 body = "stub\n"
             p.write_text(body, encoding="utf-8")
             made.append(relpath)
+        for relpath, content in (spec.get("test_file_content") or {}).items():
+            p = root / relpath
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(content, encoding="utf-8")
+            made.append(relpath)
         return True, "stub implemented: " + ", ".join(made)
     if role == "review":
         path = ctx.get("review_path")

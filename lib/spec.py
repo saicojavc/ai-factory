@@ -5,7 +5,7 @@ import re
 import tomllib
 import unicodedata
 
-from core import ROOT
+from core import ROOT, cfg
 
 REQUIRED = ("id", "title", "intent", "repo", "files_owned", "checks")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,60}$")
@@ -39,7 +39,11 @@ def validate(spec: dict) -> list[str]:
         errs.append("files_owned must be a non-empty list (it is what keeps agents from colliding)")
     checks = spec.get("checks", {})
     if not isinstance(checks, dict) or not checks.get("commands"):
-        errs.append("checks.commands must list at least one verifiable command")
+        stack = str(spec.get("stack") or "")
+        profile = cfg().get("profiles", {}).get(stack, {}) if stack else {}
+        if not (stack and profile.get("checks")):
+            errs.append("checks.commands must list at least one verifiable command "
+                        "(or set stack = \"android\" to inherit the profile's)")
     if isinstance(spec.get("intent", ""), str) and len(spec.get("intent", "")) < 20:
         errs.append("intent is too short to be testable — describe the desired outcome")
     return errs
