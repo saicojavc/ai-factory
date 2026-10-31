@@ -44,6 +44,7 @@ assert_json "$newest/result.json" "d['passed'] is True and d['merged'] is None" 
 assert_json "$newest/result.json" "d['stages']['integrate']['integrated'] is False" "human gate held"
 
 echo "== android profile: layer boundary (domain -> network) =="
+[ -d tests/android-repo/.git ] || bash tests/make_android_repo.sh >/dev/null
 ./bin/factory run tests/fixtures/android-layer.toml --no-merge >/dev/null 2>&1
 check "layer violation blocked" 2 $?
 newest=$(ls -td runs/android-layer* | head -1)
