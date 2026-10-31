@@ -1,0 +1,232 @@
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import subprocess
+import time
+
+import agents
+import core
+import gitx
+import spec as specmod
+
+
+def _write(path, text: str) -> None:
+    pathlib.Path(path).parent.mkdir(parents=True, exist_ok=True)
+    pathlib.Path(path).write_text(text, encoding="utf-8")
+
+
+def _spec_block(spec: dict) -> str:
+    lines = [
+        f"# SPEC {spec['id']} — {spec['title']}",
+        "",
+        "## Intent",
+        spec.get("intent", "").strip(),
+        "",
+        "## Requirements (each one must end up observably true)",
+    ]
+    reqs = spec.get("requirements") or []
+    lines += [f"{i}. {r}" for i, r in enumerate(reqs, 1)] or ["(none declared — treat intent as the requirement)"]
+    lines += ["", "## Files you own (touch nothing else)"]
+    lines += [f"- {f}" for f in spec.get("files_owned", [])]
+    lines += ["", "## Checks that will be run by the factory (you do not decide the verdict)"]
+    lines += [f"- `{c}`" for c in spec.get("checks", {}).get("commands", [])]
+    return "\n".join(lines) + "\n"
+
+
+def _prompt(dept_file: str, body: str) -> str:
+    base = (core.ROOT / "depts" / dept_file).read_text(encoding="utf-8")
+    return base.rstrip() + "\n\n---\n\n" + body
+
+
+def run_spec(spec_path, merge: bool | None = None) -> dict:
+    cfg = core.cfg()
+    gates = cfg.get("gates", {})
+    spec = specmod.load(spec_path)
+    errs = specmod.validate(spec)
+    if errs:
+        raise SystemExit("spec invalid:\n  - " + "\n  - ".join(errs))
+
+    repo = core.repo_path(spec)
+    if not repo.exists() or not gitx.is_repo(repo):
+        raise SystemExit(f"error: {repo} is not a git repository")
+    if gitx.is_dirty(repo):
+        raise SystemExit(f"error: {repo} has uncommitted changes — commit or stash first "
+                         f"(the factory integrates into the branch that is checked out)")
+
+    base_branch = gitx.current_branch(repo)
+    base_rev = gitx.head(repo)
+
+    run_dir = core.ROOT / "runs" / spec["id"]
+    n = 1
+    while run_dir.exists():
+        n += 1
+        run_dir = core.ROOT / "runs" / f"{spec['id']}-{n}"
+    wt = run_dir / "wt"
+    branch = gitx.branch_name(f"{spec['id']}" + (f"-{n}" if n > 1 else ""))
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    stages: dict[str, dict] = {}
+    t0 = time.time()
+
+    def stage(name: str, **data) -> None:
+        stages[name] = {"stage": name, **data, "ts": core.now()}
+        core.ledger({"event": "stage", "spec": spec["id"], "run": core.rel(run_dir), **stages[name]})
+
+    gitx.worktree_add(repo, wt, branch, base_rev)
+    stage("worktree", ok=True, branch=branch, base_rev=base_rev, base_branch=base_branch,
+          worktree=core.rel(wt))
+
+    # ---- department 1: implement -------------------------------------------
+    impl_prompt = run_dir / "impl.prompt.md"
+    _write(impl_prompt, _prompt("implementer.md", _spec_block(spec)))
+    impl = agents.call("implement", impl_prompt, wt, {"spec": spec})
+    _write(run_dir / "impl.log", impl["output"])
+    stage("implement", ok=impl["ok"], adapter=impl["adapter"],
+          duration_s=impl["duration_s"], exit_code=impl["exit_code"],
+          log=core.rel(run_dir / "impl.log"))
+
+    committed = None
+    if impl["ok"]:
+        if gitx.head(wt) == base_rev:
+            committed = gitx.commit_all(wt, f"factory({spec['id']}): implement")
+    impl_head = gitx.head(wt)
+    produced = _safe(lambda: gitx.changed_files(wt, base_rev), [])
+    no_changes = impl_head == base_rev or not produced
+    stage("changes", ok=not no_changes, files=produced, head=impl_head, committed=committed)
+
+    # ---- deterministic gate: file ownership --------------------------------
+    owned = set(spec.get("files_owned", []))
+    stray = [f for f in produced if f not in owned]
+    if gates.get("enforce_ownership", True) and stray:
+        stage("ownership", ok=False, stray=stray)
+    else:
+        stage("ownership", ok=True, stray=stray)
+
+    # ---- department 2: review (clean context) ------------------------------
+    review_path = run_dir / "review.json"
+    review_body = (
+        _spec_block(spec)
+        + "\n## Diff under review\n\n```diff\n"
+        + _safe(lambda: gitx.diff(wt, base_rev), "(diff unavailable)")
+        + "\n```\n\n"
+        + f"Write your verdict as JSON to this exact path: `{review_path}`\n\n"
+        + 'Shape: {"verdict": "pass" | "block", "blockers": ["..."], "notes": ["..."]}\n'
+        + "A blocker is only a correctness, security or unmet-requirement problem. Style goes in notes.\n"
+        + "Do not modify any file in the repository.\n"
+    )
+    rev_prompt = run_dir / "review.prompt.md"
+    _write(rev_prompt, _prompt("reviewer.md", review_body))
+    rev = agents.call("review", rev_prompt, wt, {"spec": spec, "review_path": str(review_path)})
+    _write(run_dir / "review.log", rev["output"])
+    verdict = _read_review(review_path)
+    stage("review", ok=rev["ok"], adapter=rev["adapter"], duration_s=rev["duration_s"],
+          verdict=verdict["verdict"], blockers=verdict["blockers"], notes=verdict["notes"])
+
+    # ---- deterministic gate: checks ---------------------------------------
+    check_results = []
+    checks_log = run_dir / "checks.log"
+    lines = []
+    for cmd in spec.get("checks", {}).get("commands", []):
+        timeout = int(spec.get("checks", {}).get("timeout_s", 600))
+        started = time.time()
+        try:
+            proc = subprocess.run(cmd, shell=True, cwd=str(wt), capture_output=True,
+                                  text=True, timeout=timeout,
+                                  env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+            rc, out = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+        except subprocess.TimeoutExpired:
+            rc, out = 124, f"timeout after {timeout}s"
+        dur = round(time.time() - started, 1)
+        check_results.append({"cmd": cmd, "exit_code": rc, "duration_s": dur})
+        lines.append(f"$ {cmd}\n[exit {rc}] {dur}s\n{out}\n")
+    _write(checks_log, "\n".join(lines) or "(no checks defined)")
+    checks_ok = all(c["exit_code"] == 0 for c in check_results) and bool(check_results)
+    stage("checks", ok=checks_ok, results=check_results, log=core.rel(checks_log))
+
+    # ---- gate --------------------------------------------------------------
+    limit = int(gates.get("max_blockers", 0))
+    passed = (
+        impl["ok"] and not no_changes
+        and stages["ownership"]["ok"]
+        and verdict["verdict"] == "pass"
+        and len(verdict["blockers"]) <= limit
+        and checks_ok
+    )
+    stage("gate", ok=passed, auto_merge=bool(cfg.get("factory", {}).get("auto_merge", False)))
+
+    merged = None
+    do_merge = cfg.get("factory", {}).get("auto_merge", False) if merge is None else merge
+    if passed and do_merge:
+        try:
+            merged = gitx.merge(repo, branch, f"factory({spec['id']}): {spec['title']}")
+            stage("integrate", ok=True, commit=merged, into=base_branch)
+        except Exception as exc:  # noqa: BLE001
+            stage("integrate", ok=False, error=str(exc))
+    elif passed:
+        stage("integrate", ok=True, integrated=False, branch=branch,
+              note="human gate: branch left ready, nothing merged")
+
+    result = {
+        "spec": spec["id"],
+        "title": spec["title"],
+        "run": core.rel(run_dir),
+        "branch": branch,
+        "base_branch": base_branch,
+        "base_rev": base_rev,
+        "passed": passed,
+        "merged": merged,
+        "files": produced,
+        "duration_s": round(time.time() - t0, 1),
+        "stages": stages,
+    }
+    _write(run_dir / "result.json", json.dumps(result, indent=2, ensure_ascii=False))
+    core.ledger({"event": "run", "spec": spec["id"], "passed": passed, "merged": merged,
+                 "run": core.rel(run_dir), "duration_s": result["duration_s"],
+                 "files": produced})
+    return result
+
+
+def _safe(fn, default):
+    try:
+        return fn()
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def _read_review(path: pathlib.Path) -> dict:
+    if not path.exists():
+        return {"verdict": "block", "blockers": ["reviewer produced no review.json"], "notes": []}
+    raw = path.read_text(encoding="utf-8").strip()
+    if raw.startswith("```"):
+        raw = raw.split("```")[1]
+        raw = raw[raw.find("{"):]
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end == -1:
+        return {"verdict": "block", "blockers": ["review.json is not valid JSON"], "notes": [raw[:400]]}
+    try:
+        data = json.loads(raw[start:end + 1])
+    except json.JSONDecodeError as exc:
+        return {"verdict": "block", "blockers": [f"review.json unparsable: {exc}"], "notes": []}
+    return {
+        "verdict": "pass" if str(data.get("verdict", "")).lower() == "pass" else "block",
+        "blockers": [str(b) for b in data.get("blockers", [])][:20],
+        "notes": [str(n) for n in data.get("notes", [])][:20],
+    }
+
+
+def run_all(merge: bool | None = None) -> list[dict]:
+    specs = specmod.load_all()
+    if not specs:
+        raise SystemExit("no specs in specs/")
+    levels = specmod.plan(specs)
+    results = []
+    for depth, lanes in enumerate(levels, 1):
+        print(f"\n== level {depth}: {len(lanes)} lane(s), executed sequentially "
+              f"(lanes are parallel-safe by file ownership) ==")
+        for lane in lanes:
+            print("   lane:", " -> ".join(lane))
+            for spec_id in lane:
+                results.append(run_spec(specs[spec_id]["_path"], merge=merge))
+    return results

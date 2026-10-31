@@ -1,0 +1,18 @@
+id = "test-stray"
+title = "Negative test: implementer touches a file it does not own"
+repo = "demo-repo"
+depends_on = []
+files_owned = ["owned.py"]
+# test hook for the stub adapter only: it also writes this file, which is NOT owned.
+test_extra_files = ["rogue.py"]
+
+intent = """
+Negative fixture: the change contains a file outside files_owned, so the ownership gate
+must fail the run even though the checks pass and the reviewer says pass.
+"""
+
+requirements = ["owned.py exists", "the run is blocked by the ownership gate"]
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60

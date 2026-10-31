@@ -1,0 +1,38 @@
+# Unattended runs cannot answer approval prompts, so the demo enables --yolo.
+# Scope this to a throwaway repo or a low-privilege container before pointing it at
+# anything that matters: it is the difference between "agent edits code" and
+# "agent can run anything on this machine".
+[factory]
+default_repo = "demo-repo"
+auto_merge = false
+
+[agents.spec]
+adapter = "hermes"
+timeout_s = 420
+max_turns = 25
+extra_args = ["--yolo"]
+
+[agents.implement]
+adapter = "hermes"
+timeout_s = 600
+max_turns = 60
+extra_args = ["--yolo"]
+
+[agents.review]
+adapter = "hermes"
+timeout_s = 420
+max_turns = 40
+extra_args = ["--yolo"]
+
+[adapters.hermes]
+cmd = ["hermes", "chat"]
+
+[adapters.claude]
+cmd = ["claude", "-p"]
+
+[adapters.stub]
+cmd = []
+
+[gates]
+enforce_ownership = true
+max_blockers = 0

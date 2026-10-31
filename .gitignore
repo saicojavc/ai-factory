@@ -1,0 +1,9 @@
+# working state — never versioned
+runs/
+state/
+__pycache__/
+*.pyc
+
+# target repos cloned or created inside the factory
+demo-repo/
+projects/

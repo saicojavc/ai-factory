@@ -1,0 +1,16 @@
+id = "test-ok"
+title = "Positive test: clean change passes every gate but does not merge by itself"
+repo = "demo-repo"
+depends_on = []
+files_owned = ["clean.py"]
+
+intent = """
+Positive fixture: one owned file, a check that passes, a reviewer that returns pass. The run
+must succeed and, with auto_merge off, leave the branch ready without touching the base.
+"""
+
+requirements = ["clean.py exists", "the run passes and does not merge"]
+
+[checks]
+commands = ["python3 -c \"print('ok')\""]
+timeout_s = 60

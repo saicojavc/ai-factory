@@ -1,0 +1,17 @@
+id = "test-failing-check"
+title = "Negative test: the verification command fails"
+repo = "demo-repo"
+depends_on = []
+files_owned = ["owned2.py"]
+
+intent = """
+Negative fixture: the implementer and the reviewer behave fine, but the deterministic check
+exits non-zero, so the gate must block. This is the case that catches a reviewer that
+rubber-stamps its own work.
+"""
+
+requirements = ["the run is blocked by the failing check"]
+
+[checks]
+commands = ["python3 -c \"raise SystemExit(3)\""]
+timeout_s = 60

@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""factory — an agentic software factory: departments, specs, gates, audit trail."""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import core  # noqa: E402
+import gitx  # noqa: E402
+import pipeline  # noqa: E402
+import spec as specmod  # noqa: E402
+
+
+def cmd_status(_args) -> int:
+    events = core.read_ledger()
+    runs = [e for e in events if e.get("event") == "run"]
+    if not runs:
+        print("no runs yet")
+        return 0
+    print(f"{'spec':28} {'pass':6} {'merged':7} {'files':6} {'dur':>7}  run")
+    for e in runs[-30:]:
+        merged = (e.get("merged") or "-")[:8]
+        print(f"{e.get('spec',''):28} {str(e.get('passed')):6} {merged:8} "
+              f"{len(e.get('files') or []):<6} {e.get('duration_s',0):>6}s  {e.get('run','')}")
+    return 0
+
+
+def cmd_validate(args) -> int:
+    specs = specmod.load_all()
+    if not specs:
+        print("no specs found in specs/")
+        return 1
+    bad = 0
+    for spec_id, spec in specs.items():
+        errs = specmod.validate(spec)
+        if errs:
+            bad += 1
+            print(f"FAIL {spec_id}")
+            for e in errs:
+                print(f"     - {e}")
+        else:
+            print(f"ok   {spec_id}  ({len(spec.get('files_owned', []))} files, "
+                  f"{len(spec.get('checks', {}).get('commands', []))} checks)")
+    if args.plan and not bad:
+        print("\nplan:")
+        for depth, lanes in enumerate(specmod.plan(specs), 1):
+            for lane in lanes:
+                print(f"  level {depth} lane: {' -> '.join(lane)}")
+    return 0 if not bad else 1
+
+
+def cmd_run(args) -> int:
+    target = args.spec
+    path = pathlib.Path(target)
+    if not path.exists():
+        path = core.ROOT / "specs" / f"{target}.toml"
+    result = pipeline.run_spec(path, merge=True if args.merge else (False if args.no_merge else None))
+    print(json.dumps({k: result[k] for k in ("spec", "passed", "merged", "branch", "files",
+                                             "duration_s", "run")}, indent=2, ensure_ascii=False))
+    for name in ("implement", "review", "checks", "ownership", "gate"):
+        st = result["stages"].get(name, {})
+        if name == "review":
+            print(f"  review: {st.get('verdict')}  blockers={len(st.get('blockers') or [])}")
+            for b in st.get("blockers") or []:
+                print(f"    block: {b}")
+        elif name == "checks":
+            for r in st.get("results", []):
+                print(f"  check [{r['exit_code']}] {r['cmd']}")
+        elif name == "ownership":
+            if st.get("stray"):
+                print(f"  ownership: stray files {st['stray']}")
+        elif name == "implement":
+            print(f"  implement: adapter={st.get('adapter')} {st.get('duration_s')}s ok={st.get('ok')}")
+    return 0 if result["passed"] else 2
+
+
+def cmd_run_all(args) -> int:
+    results = pipeline.run_all(merge=True if args.merge else (False if args.no_merge else None))
+    ok = sum(1 for r in results if r["passed"])
+    print(f"\n{ok}/{len(results)} specs passed the gate")
+    return 0 if ok == len(results) else 2
+
+
+def cmd_new(args) -> int:
+    intent = " ".join(args.intent).strip()
+    if len(intent) < 20:
+        print("error: describe the intent in a full sentence", file=sys.stderr)
+        return 1
+    slug = specmod.slug(intent)[:48].rstrip("-")
+    spec_path = core.ROOT / "specs" / f"{slug}.toml"
+    if spec_path.exists():
+        print(f"error: {core.rel(spec_path)} already exists", file=sys.stderr)
+        return 1
+    default_repo = core.cfg().get("factory", {}).get("default_repo", "")
+    template = (
+        f'id = "{slug}"\n'
+        f'title = "{args.title or slug.replace("-", " ")}"\n'
+        f'repo = "{default_repo}"\n'
+        'depends_on = []\n'
+        "\n"
+        "# files_owned is the collision boundary: two specs that touch the same file run in sequence.\n"
+        'files_owned = [\n    "src/TODO.py",\n    "tests/test_TODO.py",\n]\n'
+        "\n"
+        "intent = \"\"\"\n" + intent + "\n\"\"\"\n"
+        "\n"
+        "requirements = [\n"
+        '    "TODO: one observably true statement per line",\n'
+        "]\n"
+        "\n"
+        "[checks]\n"
+        'commands = ["python3 -m unittest discover -q"]\n'
+        "timeout_s = 300\n"
+    )
+    prompt_path = core.ROOT / "runs" / "_new" / f"{slug}.prompt.md"
+    body = (f"# Raw intent\n\n{intent}\n\n"
+            f"# Repository\n\n{default_repo}\n\n"
+            f"# Output\n\nWrite the spec file to this exact path: `{spec_path}`\n"
+            f"Use id `{slug}`. Every requirement must be checkable. files_owned must list "
+            f"the files you expect the implementer to touch.\n")
+    core.ROOT.joinpath("runs", "_new").mkdir(parents=True, exist_ok=True)
+    prompt_path.write_text((core.ROOT / "depts" / "spec.md").read_text(encoding="utf-8")
+                           + "\n\n---\n\n" + body, encoding="utf-8")
+    res = core_agents_call("spec", prompt_path, core.ROOT,
+                           {"spec": {"id": slug}, "spec_path": str(spec_path),
+                            "spec_template": template})
+    print(f"spec agent: adapter={res['adapter']} ok={res['ok']} {res['duration_s']}s")
+    if not spec_path.exists():
+        spec_path.write_text(template, encoding="utf-8")
+        print(f"wrote skeleton: {core.rel(spec_path)}")
+    errs = specmod.validate(specmod.load(spec_path))
+    print(("INVALID: " + "; ".join(errs)) if errs else f"valid: {core.rel(spec_path)}")
+    return 0 if not errs else 3
+
+
+def core_agents_call(role, prompt_path, cwd, ctx):
+    import agents
+    return agents.call(role, prompt_path, cwd, ctx)
+
+
+def cmd_init(args) -> int:
+    target = pathlib.Path(args.path).expanduser().resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    if not gitx.is_repo(target):
+        gitx.git(["init", "-b", "main"], target)
+        (target / "README.md").write_text("# target repo\n", encoding="utf-8")
+        gitx.git(["add", "-A"], target)
+        gitx.git(["-c", "user.name=factory", "-c", "user.email=factory@local",
+                  "commit", "-m", "init"], target)
+        print(f"initialised git repo at {target}")
+    else:
+        print(f"already a git repo: {target}")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="factory", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("status", help="show the run ledger")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("validate", help="validate specs and print the dependency plan")
+    p.add_argument("--plan", action="store_true")
+    p.set_defaults(func=cmd_validate)
+
+    p = sub.add_parser("run", help="run one spec through the whole pipeline")
+    p.add_argument("spec")
+    p.add_argument("--merge", action="store_true", help="integrate into the base branch on pass")
+    p.add_argument("--no-merge", action="store_true", help="never integrate, whatever the config says")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("run-all", help="run every spec in dependency order")
+    p.add_argument("--merge", action="store_true")
+    p.add_argument("--no-merge", action="store_true")
+    p.set_defaults(func=cmd_run_all)
+
+    p = sub.add_parser("new", help="turn a raw intent into a spec (spec department)")
+    p.add_argument("intent", nargs="+")
+    p.add_argument("--title", default="")
+    p.set_defaults(func=cmd_new)
+
+    p = sub.add_parser("init", help="make a target repo git-ready")
+    p.add_argument("path")
+    p.set_defaults(func=cmd_init)
+
+    args = ap.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

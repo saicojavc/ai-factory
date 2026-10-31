@@ -1,0 +1,24 @@
+id = "demo-mathx"
+title = "Add integer math helpers with tests"
+repo = "demo-repo"
+depends_on = []
+
+# Two files, both owned. If the implementer touches anything else, the ownership gate
+# fails the run — that is the machine-enforced version of "stay in your lane".
+files_owned = ["mathx.py", "test_mathx.py"]
+
+intent = """
+Give the demo repo a tiny module with two integer helpers and a test suite that proves
+them, so the factory has something real to implement, review and verify end to end.
+"""
+
+requirements = [
+    "mathx.py defines add(a, b) returning the integer sum",
+    "mathx.py defines mul(a, b) returning the integer product",
+    "test_mathx.py covers both functions including negative operands and zero",
+    "python3 -m unittest discover exits 0 from the repository root",
+]
+
+[checks]
+commands = ["python3 -m unittest discover -q"]
+timeout_s = 120
