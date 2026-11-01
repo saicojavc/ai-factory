@@ -3,6 +3,19 @@
 Stack objetivo: **una sola Activity**, Jetpack Compose, MVVM + Clean Architecture por
 módulos Gradle, Room para persistencia y Retrofit para red.
 
+## Baseline: de dónde salen estas reglas
+
+Este perfil ya no es genérico: está calcado del proyecto **CRM** (`~/StudioProjects/crm`), que es
+la arquitectura de referencia de la factoría. Los dos documentos canónicos son del repo CRM:
+
+- `docs/ARCHITECTURE.md` — análisis del código real (módulos, capas, flujo de datos, navegación,
+  dependencias, deuda técnica). 91 KB, sin afirmaciones sin fichero detrás.
+- `docs/ARCHITECTURE-BASELINE.md` — contrato normativo para apps nuevas: árbol de módulos, reglas
+  de capas, anatomía de un feature, contratos de ViewModel y repositorio, checklist de PR.
+
+La copia que la factoría inyecta en los prompts vive en `docs/android-baseline.md` de este repo.
+Si cambia el original, vuelve a copiarla.
+
 ## Cómo se activa
 
 En la spec:
@@ -30,20 +43,24 @@ Lee los módulos declarados y clasifica cada uno por convención de nombre:
 |---|---|
 | `:app` | app |
 | `:feature:*` | feature |
-| `:core:domain` | domain |
-| `:core:data` | data |
+| `:core:domain` / `:core:model` | domain |
+| `:core:data` / `:core:repository` | data |
 | `:core:network` / `:core:remote` | network |
-| `:core:database` / `:core:local` | database |
+| `:core:database` / `:core:local` / `:core:datastore` | database |
 | `:core:ui` / `:core:designsystem` | ui |
-| `:core:<otro>` | common |
+| `:core:notifications` / `:core:common` / `:core:<otro>` | common |
 
 Reglas que aplica, escaneando los `import` de cada fichero cambiado y resolviendo el
 paquete a su módulo:
 
-- `domain` no puede importar `data`, `network`, `database`, `ui`, `feature`, `app` ni `di`.
+- `domain` no puede importar `data`, `network`, `database`, `ui`, `feature`, `app` ni `di`, y
+  tampoco frameworks de datos: `retrofit2`, `okhttp3`, `androidx.room`, `com.google.gson`
+  (`domain_imports_retrofit|okhttp|room|gson`).
 - `data`, `network` y `database` no pueden importar `ui`, `feature` ni `app`.
 - `ui` no puede importar `data`, `network`, `database`, `app` ni otro `feature`.
-- un `feature` no puede importar otro `feature` (`feature_isolation`).
+- un `feature` no puede importar otro `feature` (`feature_isolation`) ni las capas de datos
+  `data`, `network`, `database` (`feature_imports_network`): un feature habla con los puertos
+  del dominio y con `:core:ui`, nunca con Retrofit o Room.
 - un fichero fuera de `modules` falla con `module_scope`.
 
 Esto es lo que el compilador **no** detecta: `:feature:login` importando `:feature:home`

@@ -14,14 +14,14 @@ extra_args = ["--yolo"]
 
 [agents.implement]
 adapter = "hermes"
-timeout_s = 600
-max_turns = 60
+timeout_s = 2400
+max_turns = 110
 extra_args = ["--yolo"]
 
 [agents.review]
 adapter = "hermes"
-timeout_s = 420
-max_turns = 40
+timeout_s = 1200
+max_turns = 50
 extra_args = ["--yolo"]
 
 [adapters.hermes]

@@ -1,0 +1,28 @@
+id = "android-feature-network"
+title = "Negative test: a feature importing the network layer directly"
+repo = "tests/android-repo"
+stack = "android"
+modules = [":feature:login"]
+files_owned = ["feature/login/src/main/kotlin/com/example/feature/login/LoginViewModel.kt"]
+
+intent = """
+Negative fixture for the CRM baseline rule: a feature talks to the domain ports and to
+:core:ui, never to :core:data / :core:network / :core:database. A ViewModel that injects
+the Retrofit-backed datasource compiles if Gradle allows it and silently deletes the
+use-case layer, so the factory must block it without an LLM.
+"""
+
+requirements = ["the run is blocked by the feature layer boundary gate"]
+
+[test_file_content]
+"feature/login/src/main/kotlin/com/example/feature/login/LoginViewModel.kt" = """package com.example.feature.login
+
+import androidx.lifecycle.ViewModel
+import com.example.core.network.ApiService
+
+class LoginViewModel(private val api: ApiService) : ViewModel()
+"""
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60

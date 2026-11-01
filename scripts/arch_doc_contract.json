@@ -1,0 +1,68 @@
+{
+  "docs": {
+    "docs/ARCHITECTURE.md": {
+      "min_chars": 16000,
+      "require_all_modules": true,
+      "min_existing_paths": 25,
+      "sections": [
+        "resumen ejecutivo",
+        "mapa de módulos",
+        "core",
+        "feature",
+        "activity",
+        "inyección de dependencias",
+        "flujo de datos",
+        "navegación",
+        "dependencias",
+        "estado de ui",
+        "convenciones",
+        "deuda técnica"
+      ],
+      "must_contain": [
+        "MainActivity",
+        "NavigatorHandler",
+        "NavigationCommand",
+        "Navigator",
+        "ResultValue",
+        "HiltViewModel",
+        "collectAsStateWithLifecycle",
+        "StateFlow",
+        "cu.xetid.crm",
+        ":core:domain",
+        ":core:ui",
+        "hilt-navigation-compose",
+        "settings.gradle.kts",
+        "PagingData"
+      ]
+    },
+    "docs/ARCHITECTURE-BASELINE.md": {
+      "min_chars": 9000,
+      "require_all_modules": true,
+      "min_existing_paths": 12,
+      "sections": [
+        "principios",
+        "árbol de módulos",
+        "reglas de capas",
+        "anatomía de un feature",
+        "contrato de viewmodel",
+        "contrato de repositorio",
+        "navegación",
+        "checklist",
+        "anti-patrones"
+      ],
+      "must_contain": [
+        "MainActivity",
+        "Navigator",
+        "NavigationCommand",
+        "ResultValue",
+        "UiState",
+        "StateFlow",
+        "@HiltViewModel",
+        ":core:domain",
+        ":core:ui",
+        ":feature:",
+        "settings.gradle.kts"
+      ]
+    }
+  }
+}

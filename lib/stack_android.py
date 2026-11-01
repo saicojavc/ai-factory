@@ -22,11 +22,23 @@ FORBIDDEN = {
     "network": {"ui", "feature", "app"},
     "database": {"ui", "feature", "app"},
     "ui": {"data", "network", "database", "app", "feature"},
-    "feature": {"app"},
+    # A feature talks to the domain (ports) and to :core:ui. A feature that imports
+    # :core:data / :core:network / :core:database is bypassing its own ports — the class of
+    # violation the CRM baseline forbids ("ningún tipo de Retrofit, Room o DataStore cruza la
+    # frontera del dominio").
+    "feature": {"app", "data", "network", "database"},
     "app": set(),
     "common": set(),
     "di": set(),
     "unknown": set(),
+}
+
+# Third-party data frameworks a domain layer must not see, mapped to the rule suffix.
+DOMAIN_FORBIDDEN_FRAMEWORKS = {
+    "retrofit2": "retrofit",
+    "okhttp3": "okhttp",
+    "androidx.room": "room",
+    "com.google.gson": "gson",
 }
 
 
@@ -149,6 +161,12 @@ def violations(repo, changed: list[str], spec: dict) -> list[dict]:
             continue
         own_layer = classify(own)
         for imp in IMPORT_RE.findall(text):
+            if own_layer == "domain":
+                for prefix, label in DOMAIN_FORBIDDEN_FRAMEWORKS.items():
+                    if imp == prefix or imp.startswith(prefix + "."):
+                        found.append({"rule": f"domain_imports_{label}", "file": rel, "import": imp,
+                                      "from_module": own, "to_module": prefix,
+                                      "detail": "the domain layer must not know a data framework"})
             target = _resolve(imp, pkgmap)
             if target is None or target == own:
                 continue

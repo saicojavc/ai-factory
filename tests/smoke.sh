@@ -55,8 +55,14 @@ assert_json "$newest/result.json" "d['stages']['checks']['ok'] is True" "checks 
 echo "== android profile: feature isolation =="
 ./bin/factory run tests/fixtures/android-feature.toml --no-merge >/dev/null 2>&1
 check "cross-feature import blocked" 2 $?
-newest=$(ls -td runs/android-feature* | head -1)
+newest=$(ls -td runs/android-feature* | grep -v network | head -1)
 assert_json "$newest/result.json" "any(v['rule']=='feature_isolation' for v in d['stages']['boundaries']['violations'])" "rule is feature_isolation"
+
+echo "== android profile: feature reaching the data planes =="
+./bin/factory run tests/fixtures/android-feature-network.toml --no-merge >/dev/null 2>&1
+check "feature -> network import blocked" 2 $?
+newest=$(ls -td runs/android-feature-network* | head -1)
+assert_json "$newest/result.json" "any(v['rule']=='feature_imports_network' for v in d['stages']['boundaries']['violations'])" "rule is feature_imports_network"
 
 echo "== android profile: clean feature change =="
 ./bin/factory run tests/fixtures/android-ok.toml --no-merge >/dev/null 2>&1
