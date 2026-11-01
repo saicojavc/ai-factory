@@ -146,6 +146,83 @@ def core_agents_call(role, prompt_path, cwd, ctx):
     return agents.call(role, prompt_path, cwd, ctx)
 
 
+def cmd_scaffold(args) -> int:
+    """Crea una app nueva desde templates/android-starter, ya conforme al baseline."""
+    import shutil
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+    import stack_android
+
+    name = args.name.strip()
+    pkg = (args.package or f"com.example.{name.lower().replace('-', '')}").strip()
+    if not name.replace("-", "").replace("_", "").isalnum():
+        print("nombre inválido: usa letras, números y guiones")
+        return 1
+    if pkg.count(".") < 2 or not all(c.isalnum() or c == "." for c in pkg):
+        print(f"paquete inválido: {pkg} (mínimo dos puntos, p. ej. com.acme.miapp)")
+        return 1
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    tpl = root / "templates" / "android-starter"
+    dest = pathlib.Path(args.dir).expanduser().resolve() if args.dir else pathlib.Path.cwd() / name
+    if dest.exists() and any(dest.iterdir()):
+        print(f"{dest} ya existe y no está vacío")
+        return 1
+
+    pkgpath = pkg.replace(".", "/")
+    for src in tpl.rglob("*"):
+        rel = src.relative_to(tpl)
+        target_rel = pathlib.Path(str(rel).replace("__PKGPATH__", pkgpath))
+        target = dest / target_rel
+        if src.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            text = src.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            shutil.copy2(src, target)
+            continue
+        text = (text.replace("__PKGPATH__", pkgpath).replace("__PKG__", pkg)
+                    .replace("__APP_NAME__", name))
+        target.write_text(text, encoding="utf-8")
+
+    # gradle wrapper y sdk.dir: sin esto el proyecto no arranca
+    wrapper = root.parent / "StudioProjects" / "crm" / "gradle" / "wrapper"
+    if (wrapper / "gradle-wrapper.properties").exists():
+        (dest / "gradle" / "wrapper").mkdir(parents=True, exist_ok=True)
+        for f in ("gradle-wrapper.properties", "gradle-wrapper.jar"):
+            if (wrapper / f).exists():
+                shutil.copy2(wrapper / f, dest / "gradle" / "wrapper" / f)
+        for f in ("gradlew", "gradlew.bat"):
+            src = wrapper.parent.parent / f
+            if src.exists():
+                shutil.copy2(src, dest / f)
+                (dest / f).chmod(0o755)
+        dist = (wrapper / "gradle-wrapper.properties").read_text()
+        if "gradle-8.10.2" not in dist:
+            (dest / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
+                dist.replace("gradle-9", "gradle-8.10.2"))
+
+    sdk = pathlib.Path.home() / "Android" / "Sdk"
+    if sdk.exists():
+        (dest / "local.properties").write_text(f"sdk.dir={sdk}\n")
+
+    changed = [str(p.relative_to(dest)) for p in dest.rglob("*.kt")]
+    found = stack_android.violations(dest, changed, {"modules": []})
+    print(f"app creada: {dest}")
+    print(f"paquete:    {pkg}")
+    print(f"módulos:    {len(stack_android.modules(dest))} · ficheros Kotlin: {len(changed)}")
+    if found:
+        print(f"LÍMITES DE CAPA: {len(found)} violación(es)")
+        for v in found[:10]:
+            print(f"  - {v['rule']}: {v['file']} → {v.get('to_module')}")
+        return 10
+    print("límites de capa: limpio")
+    print(f"\nsiguiente paso:\n  cd {dest} && ./gradlew :app:assembleDebug")
+    return 0
+
+
 def cmd_init(args) -> int:
     target = pathlib.Path(args.path).expanduser().resolve()
     target.mkdir(parents=True, exist_ok=True)
@@ -187,6 +264,12 @@ def main(argv: list[str]) -> int:
     p.add_argument("intent", nargs="+")
     p.add_argument("--title", default="")
     p.set_defaults(func=cmd_new)
+
+    p = sub.add_parser("scaffold", help="create a new Android app from the baseline template")
+    p.add_argument("name")
+    p.add_argument("--package", default="", help="applicationId, e.g. com.acme.myapp")
+    p.add_argument("--dir", default="", help="target directory (default: ./<name>)")
+    p.set_defaults(func=cmd_scaffold)
 
     p = sub.add_parser("init", help="make a target repo git-ready")
     p.add_argument("path")

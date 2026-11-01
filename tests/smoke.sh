@@ -74,6 +74,46 @@ grep -q "Android / Kotlin conventions" runs/android-ok*/impl.prompt.md 2>/dev/nu
   && { echo "  ok   android conventions injected into the prompt"; pass=$((pass+1)); } \
   || { echo "  FAIL android conventions missing from prompt"; fail=$((fail+1)); }
 
+echo "== scaffold: app nueva desde el baseline =="
+tmp_app=$(mktemp -d)/starter-app
+./bin/factory scaffold starter-app --package com.test.starter --dir "$tmp_app" >/dev/null 2>&1
+check "scaffold exit code" 0 $?
+[ -f "$tmp_app/settings.gradle.kts" ] && { echo "  ok   settings.gradle.kts generado"; pass=$((pass+1)); } \
+  || { echo "  FAIL falta settings.gradle.kts"; fail=$((fail+1)); }
+mods=$(grep -c '^include(' "$tmp_app/settings.gradle.kts")
+[ "$mods" -eq 10 ] && { echo "  ok   10 módulos incluidos"; pass=$((pass+1)); } \
+  || { echo "  FAIL módulos: $mods (esperados 10)"; fail=$((fail+1)); }
+grep -rq "__PKG__\|__PKGPATH__\|__APP_NAME__" "$tmp_app" \
+  && { echo "  FAIL quedan tokens sin sustituir"; fail=$((fail+1)); } \
+  || { echo "  ok   sin tokens pendientes"; pass=$((pass+1)); }
+[ -d "$tmp_app/feature/home/src/main/java/com/test/starter/feature/home" ] \
+  && { echo "  ok   paquete aplicado a la ruta"; pass=$((pass+1)); } \
+  || { echo "  FAIL ruta de paquete incorrecta"; fail=$((fail+1)); }
+
+echo "== scaffold: el gate detecta una violación inyectada =="
+mkdir -p "$tmp_app/feature/home/src/main/java/com/test/starter/feature/home"
+cat > "$tmp_app/feature/home/src/main/java/com/test/starter/feature/home/Break.kt" <<'KOT'
+package com.test.starter.feature.home
+
+import com.test.starter.core.network.StarterApi
+
+class Break(private val api: StarterApi)
+KOT
+viol=$(python3 - "$tmp_app" <<'PY'
+import pathlib, sys
+sys.path.insert(0, "lib")
+import stack_android
+repo = pathlib.Path(sys.argv[1])
+changed = [str(p.relative_to(repo)) for p in repo.rglob("*.kt")]
+v = stack_android.violations(repo, changed, {"modules": []})
+print(len(v), v[0]["rule"] if v else "-")
+PY
+)
+echo "$viol" | grep -q "^[1-9]" \
+  && { echo "  ok   gate detecta la violación (${viol})"; pass=$((pass+1)); } \
+  || { echo "  FAIL el gate no detectó la violación (${viol})"; fail=$((fail+1)); }
+rm -rf "$(dirname "$tmp_app")"
+
 echo "== ledger =="
 if [ -s state/ledger.jsonl ]; then echo "  ok   ledger exists"; pass=$((pass+1));
 else echo "  FAIL ledger missing"; fail=$((fail+1)); fi

@@ -103,3 +103,21 @@ Roles que tiene sentido añadir después: `seguridad` (SAST/dependencias), `docs
   máquina de trabajo con acceso a todo.
 - **No sustituye al humano en la intención.** El departamento de specs redacta, pero si la
   intención es vaga, la fábrica produce basura verificable.
+
+## Arrancar una app Android nueva
+
+```bash
+bin/factory scaffold mi-app --package com.acme.miapp [--dir /ruta]
+```
+
+Copia `templates/android-starter`, sustituye paquete y nombre, escribe `local.properties` con el
+SDK y valida los límites de capa antes de terminar. Sale con código 10 si el árbol generado
+incumple el baseline.
+
+El template (77 ficheros, 10 módulos) cumple `docs/android-baseline.md` desde el primer commit:
+una Activity, solo Compose, ocho core, `ResultValue` como único retorno del dominio y navegación
+por `Navigator`. Se regenera con `python3 scripts/gen_android_starter.py` — editable a mano, pero
+el generador es la fuente de verdad para que un cambio de convención llegue a todas las apps.
+
+**Compilar requiere JDK 17.** La máquina no traía ninguno: está en `~/.jdks/jdk-17.0.21+9`.
+Antes de `./gradlew` hay que exportar `JAVA_HOME=~/.jdks/jdk-17.0.21+9`.
