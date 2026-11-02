@@ -121,3 +121,24 @@ el generador es la fuente de verdad para que un cambio de convención llegue a t
 
 **Compilar requiere JDK 17.** La máquina no traía ninguno: está en `~/.jdks/jdk-17.0.21+9`.
 Antes de `./gradlew` hay que exportar `JAVA_HOME=~/.jdks/jdk-17.0.21+9`.
+
+## Perfil web (MVC)
+
+```bash
+bin/factory run specs/mi-spec-web.toml --no-merge
+```
+
+Un spec declara `stack = "web"`. La factoría inyecta `depts/web.md` en los prompts y aplica dos
+puertas deterministas antes de la revisión:
+
+1. **`lib/stack_web.py`** — capas MVC (routes, middleware, controllers, services, repositories,
+   models, schemas, views, config) y reglas de contenido: sin SQL en controladores ni vistas, sin
+   Express en servicios, `process.env` solo en `src/config`, sin `console.log`.
+2. **Checks del perfil** — `npm run typecheck`, `npm run lint`, `npm test -- --run --coverage`.
+
+Stack normativo: Node 22 + TypeScript estricto, Express 5, EJS, Zod, PostgreSQL con Kysely,
+Vitest/Supertest y Playwright para el flujo crítico. El contrato completo —ASVS 5.0 nivel 2,
+Core Web Vitals, WCAG 2.2 AA— está en `docs/web-baseline.md`.
+
+Fixture de referencia: `tests/web-repo` (MVC limpio, 8 capas) y los negativos
+`tests/fixtures/web-layer.toml` y `web-view.toml`.

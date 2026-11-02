@@ -1,0 +1,26 @@
+id = "web-view-sql"
+title = "Negative test: SQL inside an EJS view"
+repo = "tests/web-repo"
+stack = "web"
+modules = ["view"]
+files_owned = ["src/views/users/list.ejs"]
+
+intent = """
+Negative fixture: la vista consulta la base de datos desde la plantilla. Es el patrón que hace
+que la lógica de negocio se vuelva imposible de testear y de proteger.
+"""
+
+requirements = ["the run is blocked by the view logic gate"]
+
+[test_file_content]
+"src/views/users/list.ejs" = """<ul>
+<% const rows = await db.query('select * from users') %>
+<% rows.forEach((r) => { %>
+  <li><%= r.email %></li>
+<% }) %>
+</ul>
+"""
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60

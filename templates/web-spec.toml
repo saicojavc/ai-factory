@@ -1,0 +1,39 @@
+id = "web-feature-example"
+title = "Facturas: listado paginado con filtro por estado"
+repo = "~/repos/mi-web"
+stack = "web"
+
+# Capas que este spec puede tocar. Cualquier fichero fuera falla layer_scope.
+modules = ["routes", "controller", "service", "repository", "schema", "view"]
+depends_on = []
+
+# Ficheros exactos. Es la frontera de colisión y la puerta de propiedad.
+files_owned = [
+  "src/routes/invoices.routes.ts",
+  "src/controllers/invoices.controller.ts",
+  "src/services/invoices.service.ts",
+  "src/repositories/invoices.repository.ts",
+  "src/schemas/invoice-list.schema.ts",
+  "src/views/invoices/index.ejs",
+  "tests/invoices.controller.test.ts",
+]
+
+intent = """
+El back office necesita una pantalla de facturas con paginación y filtro por estado
+(borrador, emitida, pagada). Hoy solo existe el listado sin filtros.
+"""
+
+requirements = [
+  "GET /invoices?page=&status= valida query con Zod; estado inválido es 400 con los campos",
+  "El servicio pagina en el repositorio; el controlador no conoce SQL ni el cliente de BD",
+  "La vista recibe {invoices, page, totalPages, status} y no calcula nada",
+  "Test de integración con Supertest: página 1 con filtro devuelve 200 y el HTML esperado",
+]
+
+[checks]
+commands = [
+  "npm run typecheck",
+  "npm run lint",
+  "npm test -- --run",
+]
+timeout_s = 900

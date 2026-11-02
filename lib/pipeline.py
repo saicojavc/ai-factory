@@ -11,6 +11,7 @@ import core
 import gitx
 import spec as specmod
 import stack_android
+import stack_web
 
 
 def _write(path, text: str) -> None:
@@ -117,6 +118,10 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         boundary_violations = stack_android.violations(wt, produced, spec)
         stage("boundaries", ok=not boundary_violations, violations=boundary_violations,
               modules=stack_android.modules(wt))
+    elif stack == "web":
+        boundary_violations = stack_web.violations(wt, produced, spec)
+        stage("boundaries", ok=not boundary_violations, violations=boundary_violations,
+              modules=stack_web.modules(wt))
 
     # ---- department 2: review (clean context) ------------------------------
     review_path = run_dir / "review.json"
@@ -145,6 +150,8 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     commands = list(spec.get("checks", {}).get("commands", []))
     if not commands and stack == "android":
         commands = stack_android.default_checks(cfg)
+    elif not commands and stack == "web":
+        commands = stack_web.default_checks(cfg)
     profile_timeout = int(cfg.get("profiles", {}).get(stack, {}).get("timeout_s", 600))
     for cmd in commands:
         timeout = int(spec.get("checks", {}).get("timeout_s", profile_timeout))

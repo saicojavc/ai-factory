@@ -51,3 +51,15 @@ checks = [
   "./gradlew --offline detekt",
 ]
 
+# Web (TypeScript + Express 5 + EJS, MVC con capas explícitas). Las puertas deterministas son
+# `lib/stack_web.py` (capas y contenido) más estos comandos, que tienen que existir en
+# package.json. `npm ci` no se incluye en `checks` porque requiere red: el CI la corre antes.
+[profiles.web]
+timeout_s = 1200
+conventions = "depts/web.md"
+checks = [
+  "npm run typecheck",
+  "npm run lint",
+  "npm test -- --run --coverage",
+]
+

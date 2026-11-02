@@ -114,6 +114,53 @@ echo "$viol" | grep -q "^[1-9]" \
   || { echo "  FAIL el gate no detectó la violación (${viol})"; fail=$((fail+1)); }
 rm -rf "$(dirname "$tmp_app")"
 
+echo "== web profile: capas MVC =="
+./bin/factory run tests/fixtures/web-layer.toml --no-merge >/dev/null 2>&1
+check "web: controlador -> repositorio bloqueado" 2 $?
+newest=$(ls -td runs/web-layer* | head -1)
+assert_json "$newest/result.json" "any(v['rule']=='controller_imports_repository' for v in d['stages']['boundaries']['violations'])" "regla controller_imports_repository"
+assert_json "$newest/result.json" "d['passed'] is False" "run no pasado"
+
+./bin/factory run tests/fixtures/web-view.toml --no-merge >/dev/null 2>&1
+check "web: SQL en la vista bloqueado" 2 $?
+newest=$(ls -td runs/web-view* | head -1)
+assert_json "$newest/result.json" "any(v['rule']=='sql_in_view' for v in d['stages']['boundaries']['violations'])" "regla sql_in_view"
+
+echo "== web profile: las seis reglas de stack_web =="
+web_rules=$(python3 - <<'PY'
+import pathlib, shutil, sys, tempfile
+sys.path.insert(0, "lib")
+import stack_web
+
+SRC = pathlib.Path("tests/web-repo")
+CASES = {
+    "controller_imports_repository": ("src/controllers/x.controller.ts",
+        "import { UsersRepository } from '../repositories/users.repository.js';\nexport const r = UsersRepository;\n"),
+    "express_in_service": ("src/services/x.service.ts",
+        "import type { Request } from 'express';\nexport type R = Request;\n"),
+    "sql_in_view": ("src/views/x.ejs", "<% const rows = await db.query('select * from users') %>\n"),
+    "env_outside_config": ("src/services/y.ts", "export const s = process.env.DATABASE_URL;\n"),
+    "console_log_in_src": ("src/controllers/z.ts", "export function f() { console.log(1); }\n"),
+    "model_imports_service": ("src/models/y.ts",
+        "import { UsersService } from '../services/users.service.js';\nexport type S = UsersService;\n"),
+}
+ok = 0
+for expected, (rel, body) in CASES.items():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    dst = tmp / "repo"
+    shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns(".git"))
+    (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+    (dst / rel).write_text(body, encoding="utf-8")
+    files = [str(p.relative_to(dst)) for p in dst.rglob("*") if p.is_file()]
+    rules = {v["rule"] for v in stack_web.violations(dst, files, {})}
+    ok += 1 if expected in rules else 0
+    shutil.rmtree(tmp, ignore_errors=True)
+print(f"{ok}/{len(CASES)}")
+PY
+)
+[ "$web_rules" = "6/6" ] && { echo "  ok   6/6 reglas disparan"; pass=$((pass+1)); } \
+  || { echo "  FAIL reglas web: $web_rules"; fail=$((fail+1)); }
+
 echo "== ledger =="
 if [ -s state/ledger.jsonl ]; then echo "  ok   ledger exists"; pass=$((pass+1));
 else echo "  FAIL ledger missing"; fail=$((fail+1)); fi

@@ -1,0 +1,30 @@
+id = "web-layer-cross"
+title = "Negative test: a controller talking straight to the repository"
+repo = "tests/web-repo"
+stack = "web"
+modules = ["controller"]
+files_owned = ["src/controllers/orders.controller.ts"]
+
+intent = """
+Negative fixture: el controlador de pedidos importa el repositorio y consulta por su cuenta,
+saltándose el servicio. Compila, pasa el lint y rompe la testabilidad del caso de uso.
+"""
+
+requirements = ["the run is blocked by the MVC layer gate"]
+
+[test_file_content]
+"src/controllers/orders.controller.ts" = """import type { Request, Response } from 'express';
+import { UsersRepository } from '../repositories/users.repository.js';
+
+export class OrdersController {
+  constructor(private readonly repo: UsersRepository) {}
+
+  async list(_req: Request, res: Response): Promise<void> {
+    res.render('orders/index', { orders: [] });
+  }
+}
+"""
+
+[checks]
+commands = ["python3 -c \"print('checks pass')\""]
+timeout_s = 60
