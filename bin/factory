@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 
+import agents  # noqa: E402
 import core  # noqa: E402
 import gitx  # noqa: E402
 import pipeline  # noqa: E402
@@ -223,6 +224,63 @@ def cmd_scaffold(args) -> int:
     return 0
 
 
+def cmd_assess(args) -> int:
+    """Pasa una propuesta por el departamento de producto y guarda el veredicto."""
+    import re
+    import subprocess as sp
+
+    src = pathlib.Path(args.document).expanduser().resolve()
+    if not src.exists():
+        print(f"no existe: {src}")
+        return 1
+    text = ""
+    if src.suffix.lower() == ".pdf":
+        try:
+            text = sp.run(["pdftotext", "-layout", str(src), "-"], capture_output=True,
+                          text=True, timeout=120).stdout
+        except (FileNotFoundError, sp.TimeoutExpired):
+            text = ""
+        if not text.strip():
+            print("no pude extraer texto del PDF (¿escaneado?)")
+            return 1
+    else:
+        text = src.read_text(encoding="utf-8", errors="ignore")
+    if len(text) > 60000:
+        text = text[:60000] + "\n\n[... documento truncado ...]"
+
+    slug = re.sub(r"[^a-z0-9]+", "-", src.stem.lower())[:48].strip("-")
+    run_dir = pathlib.Path(__file__).resolve().parents[1] / "runs" / f"assess-{slug}"
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    dept = (root / "depts/product-review.md").read_text(encoding="utf-8")
+    prompt = (
+        dept
+        + "\n\n---\n\n## Documento a evaluar\n\n"
+        + f"Archivo: {src.name}\n\n```\n{text}\n```\n\n"
+        + "Trabaja en esta carpeta. Si necesitas verificar un precio, una ley o un competidor, "
+          "busca en web y cita la fuente. No modifiques ningún archivo del repositorio: tu única "
+          "salida es el informe que escribas en tu respuesta final.\n"
+    )
+    prompt_path = run_dir / "prompt.md"
+    prompt_path.write_text(prompt, encoding="utf-8")
+
+    res = agents.call("assess", prompt_path, run_dir, {"spec": {"id": f"assess-{slug}"}})
+    (run_dir / "output.log").write_text(res["output"], encoding="utf-8")
+    verdict = "UNKNOWN"
+    m = re.search(r"VEREDICTO:\\s*\\**\\s*(GO|VALIDATE FIRST|STOP)", res["output"], re.I)
+    if m:
+        verdict = m.group(1).upper()
+    (run_dir / "verdict.json").write_text(json.dumps(
+        {"document": str(src), "verdict": verdict, "ok": res["ok"],
+         "adapter": res["adapter"], "duration_s": res["duration_s"]}, indent=2), encoding="utf-8")
+    core.ledger("assess", {"document": str(src), "verdict": verdict,
+                           "duration_s": res["duration_s"], "run": str(run_dir)})
+    print(f"veredicto: {verdict}")
+    print(f"informe:   {run_dir / 'output.log'}")
+    return 0 if res["ok"] else 2
+
+
 def cmd_init(args) -> int:
     target = pathlib.Path(args.path).expanduser().resolve()
     target.mkdir(parents=True, exist_ok=True)
@@ -264,6 +322,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("intent", nargs="+")
     p.add_argument("--title", default="")
     p.set_defaults(func=cmd_new)
+
+    p = sub.add_parser("assess", help="product-review opinion on a proposal document")
+    p.add_argument("document")
+    p.set_defaults(func=cmd_assess)
 
     p = sub.add_parser("scaffold", help="create a new Android app from the baseline template")
     p.add_argument("name")

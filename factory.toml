@@ -24,6 +24,14 @@ timeout_s = 1200
 max_turns = 50
 extra_args = ["--yolo"]
 
+# Departamento de opinión sobre una propuesta (producto, no código). Se invoca con
+# `bin/factory assess <documento>`; puede buscar en web para verificar precios y leyes.
+[agents.assess]
+adapter = "hermes"
+timeout_s = 1500
+max_turns = 60
+extra_args = ["--yolo"]
+
 [adapters.hermes]
 cmd = ["hermes", "chat"]
 
