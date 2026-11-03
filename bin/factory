@@ -268,14 +268,14 @@ def cmd_assess(args) -> int:
     res = agents.call("assess", prompt_path, run_dir, {"spec": {"id": f"assess-{slug}"}})
     (run_dir / "output.log").write_text(res["output"], encoding="utf-8")
     verdict = "UNKNOWN"
-    m = re.search(r"VEREDICTO:\\s*\\**\\s*(GO|VALIDATE FIRST|STOP)", res["output"], re.I)
+    m = re.search(r"VEREDICTO:\s*\**\s*(GO|VALIDATE FIRST|STOP)", res["output"], re.I)
     if m:
         verdict = m.group(1).upper()
     (run_dir / "verdict.json").write_text(json.dumps(
         {"document": str(src), "verdict": verdict, "ok": res["ok"],
          "adapter": res["adapter"], "duration_s": res["duration_s"]}, indent=2), encoding="utf-8")
-    core.ledger("assess", {"document": str(src), "verdict": verdict,
-                           "duration_s": res["duration_s"], "run": str(run_dir)})
+    core.ledger({"event": "assess", "document": str(src), "verdict": verdict,
+                 "duration_s": res["duration_s"], "run": str(run_dir)})
     print(f"veredicto: {verdict}")
     print(f"informe:   {run_dir / 'output.log'}")
     return 0 if res["ok"] else 2
