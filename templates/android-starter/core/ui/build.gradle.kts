@@ -39,4 +39,5 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.compose.ui.tooling.preview)
 }
