@@ -9,3 +9,7 @@ demo-repo/
 projects/
 tests/android-repo/
 tests/web-repo/
+
+# documentos personales, no forman parte de la herramienta
+docs/opiniones/
+specs/crm-architecture-baseline.toml

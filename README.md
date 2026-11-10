@@ -9,6 +9,16 @@ departamentos aportan criterio, no acciones.** Es lo que la evidencia de producc
 sostiene (Cognition, DORA 2025, Faros 2026): varios agentes escribiendo a la vez fragmentan
 las decisiones y la revisión se convierte en el cuello de botella real.
 
+## Requisitos
+
+- Python 3.10 o superior, **sin dependencias de terceros**: todo el `lib/` es biblioteca estándar.
+- Un CLI de agente en el `PATH` que acepte un prompt y trabaje sobre un directorio: `hermes`,
+  `claude` o el `stub` que trae el propio repo para probar el flujo sin gastar tokens.
+- `git` con soporte de worktrees (cualquier versión de los últimos años).
+
+El adaptador se elige en `factory.toml` con `adapter = "hermes" | "claude" | "stub"`; no hay nada
+que instalar por `pip`.
+
 ## Flujo
 
 ```
