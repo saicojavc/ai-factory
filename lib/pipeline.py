@@ -97,7 +97,9 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
             + f"\nWrite the design brief to this exact path: `{design_brief}`\n"
             + "Do not modify any file in the repository.\n",
             stack=stack))
-        des = agents.call("design", d_prompt, wt, {"spec": spec, "design_path": str(design_brief)})
+        des = agents.call("design", d_prompt, wt,
+                          {"spec": spec, "design_path": str(design_brief),
+                           "manual_dir": str(run_dir / "manual")})
         _write(run_dir / "design.log", des["output"])
         brief_ok = bool(des["ok"] and design_brief.exists())
         stage("design", ok=brief_ok, adapter=des["adapter"], duration_s=des["duration_s"],
@@ -110,7 +112,8 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         impl_body += ("\n## Design brief (binding — follow it exactly)\n\n"
                       + design_brief.read_text(encoding="utf-8")[:12000] + "\n")
     _write(impl_prompt, _prompt("implementer.md", impl_body, stack=stack))
-    impl = agents.call("implement", impl_prompt, wt, {"spec": spec})
+    impl = agents.call("implement", impl_prompt, wt,
+                       {"spec": spec, "manual_dir": str(run_dir / "manual")})
     _write(run_dir / "impl.log", impl["output"])
     stage("implement", ok=impl["ok"], adapter=impl["adapter"],
           duration_s=impl["duration_s"], exit_code=impl["exit_code"],
@@ -158,7 +161,9 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     )
     rev_prompt = run_dir / "review.prompt.md"
     _write(rev_prompt, _prompt("reviewer.md", review_body, stack=stack))
-    rev = agents.call("review", rev_prompt, wt, {"spec": spec, "review_path": str(review_path)})
+    rev = agents.call("review", rev_prompt, wt,
+                      {"spec": spec, "review_path": str(review_path),
+                       "manual_dir": str(run_dir / "manual")})
     _write(run_dir / "review.log", rev["output"])
     verdict = _read_review(review_path)
     stage("review", ok=rev["ok"], adapter=rev["adapter"], duration_s=rev["duration_s"],

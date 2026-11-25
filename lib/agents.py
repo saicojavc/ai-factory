@@ -71,7 +71,7 @@ def _manual(role: str, prompt_path, cwd, ctx: dict, timeout: int, started: float
     import pathlib
     import json as _json
 
-    box = pathlib.Path(cwd) / ".factory" / "manual"
+    box = pathlib.Path(ctx.get("manual_dir") or (pathlib.Path(cwd) / ".factory" / "manual"))
     box.mkdir(parents=True, exist_ok=True)
     target = box / f"{role}-prompt.md"
     done = box / f"{role}-done.json"

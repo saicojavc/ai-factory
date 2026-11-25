@@ -26,9 +26,9 @@ adaptador **`manual`**:
 
 1. Pon `adapter = "manual"` en `[agents.<rol>]` de `factory.toml`.
 2. Lanza `python3 bin/factory run <spec>`. El factory crea el worktree y deja el encargo en
-   `<worktree>/.factory/manual/<rol>-prompt.md`.
+   `runs/<spec>/manual/<rol>-prompt.md` (fuera del worktree, para no ensuciar el gate de propiedad).
 3. Abre ese worktree en el IDE y deja que su agente lo resuelva, respetando `AGENTS.md`.
-4. Cuando termine, el agente (o tú) escribe `.factory/manual/<rol>-done.json` con
+4. Cuando termine, el agente (o tú) escribe `runs/<spec>/manual/<rol>-done.json` con
    `{"ok": true}`. El pipeline sigue y aplica los gates.
 
 Mientras ese fichero no exista, el run espera y termina en timeout (exit 124). El marcador es

@@ -48,8 +48,9 @@ El adaptador se elige en `factory.toml`: `hermes`, `claude`, `stub` o `manual`.
 Antigravity y el agente de Android Studio **no exponen un CLI** que el pipeline pueda llamar.
 Con `adapter = "manual"` el factory hace esto:
 
-1. Escribe el encargo en `<worktree>/.factory/manual/<role>-prompt.md`.
-2. Espera (hasta `timeout_s`) a que el agente escriba `.factory/manual/<role>-done.json` con
+1. Escribe el encargo en `runs/<spec>/manual/<role>-prompt.md` (fuera del worktree: dentro
+   contaría como fichero no declarado y el gate de propiedad tumbaría el run).
+2. Espera (hasta `timeout_s`) a que el agente escriba `runs/<spec>/manual/<role>-done.json` con
    `{"ok": true, "notes": "..."}`.
 3. Sigue con los gates: ownership, checks, review.
 
