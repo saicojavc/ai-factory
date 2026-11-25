@@ -161,6 +161,11 @@ PY
 [ "$web_rules" = "6/6" ] && { echo "  ok   6/6 reglas disparan"; pass=$((pass+1)); } \
   || { echo "  FAIL reglas web: $web_rules"; fail=$((fail+1)); }
 
+echo "== adaptador manual y departamento de diseno =="
+port=$(FACTORY_STUB=1 python3 tests/test_portabilidad.py 2>/dev/null | tail -1)
+if [ "$port" = "7/7" ]; then echo "  ok   manual + design (7/7)"; pass=$((pass+1));
+else echo "  FAIL portabilidad: $port"; fail=$((fail+1)); fi
+
 echo "== ledger =="
 if [ -s state/ledger.jsonl ]; then echo "  ok   ledger exists"; pass=$((pass+1));
 else echo "  FAIL ledger missing"; fail=$((fail+1)); fi

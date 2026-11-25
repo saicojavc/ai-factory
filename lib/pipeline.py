@@ -9,6 +9,7 @@ import time
 import agents
 import core
 import gitx
+import platform_compat
 import spec as specmod
 import stack_android
 import stack_web
@@ -86,9 +87,29 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     stage("worktree", ok=True, branch=branch, base_rev=base_rev, base_branch=base_branch,
           worktree=core.rel(wt))
 
+    # ---- department 0 (optional): design brief -----------------------------
+    design_brief = run_dir / "design.md"
+    if spec.get("design"):
+        d_prompt = run_dir / "design.prompt.md"
+        _write(d_prompt, _prompt(
+            "design.md",
+            _spec_block(spec)
+            + f"\nWrite the design brief to this exact path: `{design_brief}`\n"
+            + "Do not modify any file in the repository.\n",
+            stack=stack))
+        des = agents.call("design", d_prompt, wt, {"spec": spec, "design_path": str(design_brief)})
+        _write(run_dir / "design.log", des["output"])
+        brief_ok = bool(des["ok"] and design_brief.exists())
+        stage("design", ok=brief_ok, adapter=des["adapter"], duration_s=des["duration_s"],
+              brief=core.rel(design_brief) if design_brief.exists() else None)
+
     # ---- department 1: implement -------------------------------------------
     impl_prompt = run_dir / "impl.prompt.md"
-    _write(impl_prompt, _prompt("implementer.md", _spec_block(spec), stack=stack))
+    impl_body = _spec_block(spec)
+    if design_brief.exists():
+        impl_body += ("\n## Design brief (binding — follow it exactly)\n\n"
+                      + design_brief.read_text(encoding="utf-8")[:12000] + "\n")
+    _write(impl_prompt, _prompt("implementer.md", impl_body, stack=stack))
     impl = agents.call("implement", impl_prompt, wt, {"spec": spec})
     _write(run_dir / "impl.log", impl["output"])
     stage("implement", ok=impl["ok"], adapter=impl["adapter"],
@@ -156,6 +177,8 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     for cmd in commands:
         timeout = int(spec.get("checks", {}).get("timeout_s", profile_timeout))
         started = time.time()
+        raw_cmd = cmd
+        cmd = platform_compat.translate_check(cmd)
         try:
             proc = subprocess.run(cmd, shell=True, cwd=str(wt), capture_output=True,
                                   text=True, timeout=timeout,
@@ -164,8 +187,12 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         except subprocess.TimeoutExpired:
             rc, out = 124, f"timeout after {timeout}s"
         dur = round(time.time() - started, 1)
-        check_results.append({"cmd": cmd, "exit_code": rc, "duration_s": dur})
-        lines.append(f"$ {cmd}\n[exit {rc}] {dur}s\n{out}\n")
+        entry = {"cmd": cmd, "exit_code": rc, "duration_s": dur}
+        if raw_cmd != cmd:
+            entry["requested"] = raw_cmd
+        check_results.append(entry)
+        head = f"$ {cmd}" + (f"   (from: {raw_cmd})" if raw_cmd != cmd else "")
+        lines.append(f"{head}\n[exit {rc}] {dur}s\n{out}\n")
     _write(checks_log, "\n".join(lines) or "(no checks defined)")
     checks_ok = all(c["exit_code"] == 0 for c in check_results) and bool(check_results)
     stage("checks", ok=checks_ok, results=check_results, log=core.rel(checks_log))

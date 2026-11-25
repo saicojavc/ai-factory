@@ -13,3 +13,6 @@ tests/web-repo/
 # documentos personales, no forman parte de la herramienta
 docs/opiniones/
 specs/crm-architecture-baseline.toml
+
+# marcadores del adaptador manual en el worktree
+.factory/

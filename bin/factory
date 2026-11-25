@@ -13,6 +13,7 @@ import agents  # noqa: E402
 import core  # noqa: E402
 import gitx  # noqa: E402
 import pipeline  # noqa: E402
+import platform_compat  # noqa: E402
 import spec as specmod  # noqa: E402
 
 
@@ -205,9 +206,11 @@ def cmd_scaffold(args) -> int:
             (dest / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
                 dist.replace("gradle-9", "gradle-8.10.2"))
 
-    sdk = pathlib.Path.home() / "Android" / "Sdk"
-    if sdk.exists():
+    sdk = platform_compat.android_sdk()
+    if sdk:
         (dest / "local.properties").write_text(f"sdk.dir={sdk}\n")
+    else:
+        print("aviso: no encuentro el SDK de Android; escribe sdk.dir en local.properties")
 
     changed = [str(p.relative_to(dest)) for p in dest.rglob("*.kt")]
     found = stack_android.violations(dest, changed, {"modules": []})
@@ -220,7 +223,7 @@ def cmd_scaffold(args) -> int:
             print(f"  - {v['rule']}: {v['file']} → {v.get('to_module')}")
         return 10
     print("límites de capa: limpio")
-    print(f"\nsiguiente paso:\n  cd {dest} && ./gradlew :app:assembleDebug")
+    print(f"\nsiguiente paso:\n  cd {dest} && {platform_compat.gradle_wrapper()} :app:assembleDebug")
     return 0
 
 

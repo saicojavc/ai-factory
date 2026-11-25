@@ -19,6 +19,39 @@ las decisiones y la revisión se convierte en el cuello de botella real.
 El adaptador se elige en `factory.toml` con `adapter = "hermes" | "claude" | "stub"`; no hay nada
 que instalar por `pip`.
 
+## Usarlo desde un IDE (Antigravity, Android Studio, Cursor)
+
+Esos agentes no tienen un CLI headless al que el pipeline pueda llamar, así que hay un
+adaptador **`manual`**:
+
+1. Pon `adapter = "manual"` en `[agents.<rol>]` de `factory.toml`.
+2. Lanza `python3 bin/factory run <spec>`. El factory crea el worktree y deja el encargo en
+   `<worktree>/.factory/manual/<rol>-prompt.md`.
+3. Abre ese worktree en el IDE y deja que su agente lo resuelva, respetando `AGENTS.md`.
+4. Cuando termine, el agente (o tú) escribe `.factory/manual/<rol>-done.json` con
+   `{"ok": true}`. El pipeline sigue y aplica los gates.
+
+Mientras ese fichero no exista, el run espera y termina en timeout (exit 124). El marcador es
+la única prueba de que el trabajo está hecho.
+
+**Las reglas para el agente viven en `AGENTS.md`** (raíz del repo): un solo escritor, solo los
+ficheros de `files_owned`, gates que deciden y merge humano. Antigravity las lee como reglas de
+workspace y el agente de Android Studio como instrucciones de proyecto.
+
+## Diseño
+
+El repo trae las skills de diseño en `skills/` (formato Agent Skill): `compose-design`,
+`color-palettes`, `design-md`, `impeccable` y `animate`. Un spec con `design = true` ejecuta
+antes el departamento `design`, que devuelve `runs/<spec>/design.md` — un briefing vinculante
+que el implementador recibe dentro de su prompt. Ver `skills/README.md`.
+
+## Windows
+
+`bin/factory` es un script de Python, así que en Windows se invoca como `python bin\factory`.
+El pipeline traduce los checks de `./gradlew` a `gradlew.bat` (`lib/platform_compat.py`) y
+detecta el SDK por `ANDROID_HOME`, `ANDROID_SDK_ROOT` o la ruta por defecto de cada sistema.
+`tests/smoke.sh` es bash: necesita Git Bash o WSL.
+
 ## Flujo
 
 ```

@@ -32,6 +32,14 @@ timeout_s = 1500
 max_turns = 60
 extra_args = ["--yolo"]
 
+# Departamento de diseño: produce un briefing vinculante (depts/design.md) que se inyecta
+# en el prompt del implementador. Se activa por spec con `design = true`.
+[agents.design]
+adapter = "hermes"
+timeout_s = 900
+max_turns = 40
+extra_args = ["--yolo"]
+
 [adapters.hermes]
 cmd = ["hermes", "chat"]
 
@@ -39,6 +47,13 @@ cmd = ["hermes", "chat"]
 cmd = ["claude", "-p"]
 
 [adapters.stub]
+cmd = []
+
+# Agentes de IDE (Antigravity, Android Studio, Cursor): no hay CLI headless que llamar.
+# `manual` deja el encargo en <worktree>/.factory/manual/<role>-prompt.md y espera a que el
+# agente escriba <role>-done.json {"ok": true}. Para usar el factory dentro de un IDE, cambia
+# el `adapter` de cada rol a "manual" y abre el worktree en el IDE.
+[adapters.manual]
 cmd = []
 
 [gates]

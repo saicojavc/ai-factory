@@ -30,6 +30,9 @@ def call(role: str, prompt_path, cwd, ctx: dict, timeout: int | None = None) -> 
         return {"ok": ok, "adapter": "stub", "duration_s": round(time.time() - started, 1),
                 "exit_code": 0 if ok else 1, "output": out}
 
+    if name == "manual":
+        return _manual(role, prompt_path, cwd, ctx, timeout, started)
+
     base = core.adapter_cmd(name)
     prompt_text = open(prompt_path, "r", encoding="utf-8").read()
     cmd = list(base)
@@ -52,6 +55,65 @@ def call(role: str, prompt_path, cwd, ctx: dict, timeout: int | None = None) -> 
                 "exit_code": 124, "output": f"timeout after {timeout}s\n{(exc.stdout or '')[:2000]}"}
     except FileNotFoundError as exc:
         return {"ok": False, "adapter": name, "duration_s": 0.0, "exit_code": 127, "output": f"adapter not found: {exc}"}
+
+
+def _manual(role: str, prompt_path, cwd, ctx: dict, timeout: int, started: float) -> dict:
+    """Adaptador para agentes de IDE (Antigravity, Android Studio, Cursor...).
+
+    No lanza ningún proceso: deja el prompt en el worktree y espera a que un humano
+    (o el agente del IDE, siguiendo AGENTS.md) escriba el marcador de fin.
+
+    Contrato:
+      <cwd>/.factory/manual/<role>-prompt.md   el encargo, ya montado por el pipeline
+      <cwd>/.factory/manual/<role>-done.json   {"ok": true, "notes": "..."} — lo escribe el agente
+                                               al terminar; sin este fichero el stage no avanza
+    """
+    import pathlib
+    import json as _json
+
+    box = pathlib.Path(cwd) / ".factory" / "manual"
+    box.mkdir(parents=True, exist_ok=True)
+    target = box / f"{role}-prompt.md"
+    done = box / f"{role}-done.json"
+    notes = box / f"{role}-notes.md"
+
+    for stale in (done, notes):
+        if stale.exists():
+            stale.unlink()
+
+    body = pathlib.Path(prompt_path).read_text(encoding="utf-8")
+    header = (
+        f"# Encargo manual: {role}\n\n"
+        f"Un agente de IDE tiene que resolver esto. Al terminar, escribe\n"
+        f"`{done.name}` en esta misma carpeta con `{{\"ok\": true, \"notes\": \"...\"}}`.\n"
+        f"Mientras ese fichero no exista, el pipeline no avanza.\n\n---\n\n"
+    )
+    target.write_text(header + body, encoding="utf-8")
+
+    print(f"[manual] encargo escrito en {target}")
+    print(f"[manual] esperando {done} (timeout {timeout}s)")
+    deadline = started + timeout
+    while time.time() < deadline:
+        if done.exists():
+            try:
+                payload = _json.loads(done.read_text(encoding="utf-8") or "{}")
+            except Exception:
+                payload = {"ok": True}
+            if not isinstance(payload, dict):
+                payload = {"ok": bool(payload)}
+            ok = bool(payload.get("ok", True))
+            out = f"manual adapter: {'done' if ok else 'rejected'}"
+            if notes.exists():
+                out += "\n\n" + notes.read_text(encoding="utf-8")[:4000]
+            if payload.get("notes"):
+                out += f"\n\nagent notes: {payload['notes'][:2000]}"
+            return {"ok": ok, "adapter": "manual", "duration_s": round(time.time() - started, 1),
+                    "exit_code": 0 if ok else 1, "output": out}
+        time.sleep(2)
+
+    return {"ok": False, "adapter": "manual", "duration_s": round(time.time() - started, 1),
+            "exit_code": 124,
+            "output": f"manual adapter: nadie escribió {done} en {timeout}s"}
 
 
 def _stub(role: str, cwd, ctx: dict) -> tuple[bool, str]:
@@ -83,6 +145,15 @@ def _stub(role: str, cwd, ctx: dict) -> tuple[bool, str]:
         if path:
             open(path, "w", encoding="utf-8").write(json.dumps(payload, indent=2))
         return True, "stub review: pass"
+    if role == "design":
+        target = ctx.get("design_path")
+        if target:
+            t = __import__("pathlib").Path(target)
+            t.parent.mkdir(parents=True, exist_ok=True)
+            t.write_text("# Stub design brief\n\nNo design decisions (stub adapter).\n", encoding="utf-8")
+            return True, "stub design brief written: " + str(target)
+        return False, "stub design: design_path missing"
+
     if role == "spec":
         path = ctx.get("spec_path")
         if path:
