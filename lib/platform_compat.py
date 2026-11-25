@@ -16,21 +16,28 @@ def translate_check(cmd: str) -> str:
     """Traduce un comando de `[checks]` al shell de la plataforma.
 
     Solo toca lo que rompe de verdad en Windows:
-      * `./gradlew ...`   -> `gradlew.bat ...` (no hay shebang en cmd)
-      * `./scripts/x.py`  -> `python scripts/x.py` si existe un intérprete
-      * `bash foo.sh`     -> se deja igual: requiere Git Bash/WSL, y fallar
-                             con mensaje claro es mejor que fingir que corre.
+      * `./gradlew ...`   -> `gradlew.bat ...` (cmd.exe no ejecuta el script sin extension)
+      * `./algo.py ...`   -> `python algo.py ...`
+      * `python3 ...`     -> `python ...` (en Windows no existe python3)
+      * `bash foo.sh`     -> se deja igual: requiere Git Bash/WSL, y fallar con
+                             mensaje claro es mejor que fingir que corre.
+
+    Ojo: cmd.exe no entiende comillas simples, asi que un spec portable escribe
+    `python -c "print(1)"`, no `python -c 'print(1)'`.
     """
     if not IS_WINDOWS:
         return cmd
 
     s = cmd.strip()
-    for prefix in ("./gradlew", ".\\gradlew"):
-        if s.startswith(prefix + " ") or s == prefix:
-            return "gradlew.bat" + s[len(prefix):]
-    for prefix in ("./", ".\\"):
-        if s.startswith(prefix) and s.endswith(".py"):
-            return "python " + s[len(prefix):]
+    first, _, rest = s.partition(" ")
+    tail = (" " + rest) if rest else ""
+
+    if first.lower() in ("./gradlew", ".\\gradlew"):
+        return "gradlew.bat" + tail
+    if first.startswith(("./", ".\\")) and first.lower().endswith(".py"):
+        return "python " + first[2:] + tail
+    if first.lower() == "python3":
+        return "python" + tail
     return cmd
 
 

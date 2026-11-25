@@ -47,10 +47,25 @@ que el implementador recibe dentro de su prompt. Ver `skills/README.md`.
 
 ## Windows
 
-`bin/factory` es un script de Python, así que en Windows se invoca como `python bin\factory`.
-El pipeline traduce los checks de `./gradlew` a `gradlew.bat` (`lib/platform_compat.py`) y
-detecta el SDK por `ANDROID_HOME`, `ANDROID_SDK_ROOT` o la ruta por defecto de cada sistema.
-`tests/smoke.sh` es bash: necesita Git Bash o WSL.
+Lo que hay que tener instalado: **Python 3.10+** (desde python.org, marcando *Add python.exe to
+PATH*) y **Git for Windows**. Nada más para el núcleo. `bash` solo si vas a correr el smoke.
+
+```powershell
+python bin\factory doctor          # dice exactamente qué falta en tu máquina
+python bin\factory validate --plan
+$env:FACTORY_STUB="1"; python bin\factory run demo-mathx   # prueba sin tokens
+```
+
+- La CLI se invoca como `python bin\factory` (en Windows no hay shebang ni bit de ejecución).
+- Los checks se traducen solos: `./gradlew` → `gradlew.bat`, `python3` → `python`,
+  `./algo.py` → `python algo.py` (`lib/platform_compat.py`).
+- **Usa comillas dobles** dentro de los comandos de `[checks]`: cmd.exe no entiende las simples.
+- El SDK de Android se detecta por `ANDROID_HOME` / `ANDROID_SDK_ROOT`; para compilar hace falta
+  JDK 17. `factory scaffold` escribe `local.properties` con la ruta que encuentre.
+- Clona en una ruta corta (`C:\dev\ai-factory`) y activa las rutas largas de Windows si vas a
+  acumular worktrees: `git config --system core.longpaths true` (requiere administrador).
+- `tests/smoke.sh` es bash: Git Bash o WSL. Para una verificación sin bash:
+  `python tests\test_portabilidad.py`.
 
 ## Flujo
 

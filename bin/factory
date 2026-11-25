@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import sys
 
@@ -15,6 +16,67 @@ import gitx  # noqa: E402
 import pipeline  # noqa: E402
 import platform_compat  # noqa: E402
 import spec as specmod  # noqa: E402
+
+
+def cmd_doctor(_args) -> int:
+    """Comprueba que el entorno puede ejecutar el factory (util sobre todo en Windows)."""
+    import platform
+    import shutil
+    import subprocess
+
+    problems = 0
+
+    def line(ok: bool, label: str, detail: str = "", fatal: bool = False) -> None:
+        nonlocal problems
+        mark = "ok  " if ok else ("FALLA" if fatal else "aviso")
+        if not ok and fatal:
+            problems += 1
+        print(f"  [{mark}] {label}" + (f" — {detail}" if detail else ""))
+
+    print("entorno")
+    py = sys.version_info
+    line(py >= (3, 10), f"Python {platform.python_version()}", sys.executable, fatal=True)
+    print(f"  [info ] sistema: {platform_compat.summary()['os']} · comando: {platform_compat.summary()['python']} bin{'\\' if os.name == 'nt' else '/'}factory")
+
+    print("\ngit y worktrees")
+    git = shutil.which("git")
+    if git:
+        out = subprocess.run([git, "--version"], capture_output=True, text=True).stdout.strip()
+        line(True, out)
+        try:
+            subprocess.run([git, "worktree", "list"], capture_output=True, check=True,
+                           cwd=str(core.ROOT))
+            line(True, "worktree disponible")
+        except Exception:
+            line(False, "worktree no disponible", "git demasiado viejo", fatal=True)
+    else:
+        line(False, "git no encontrado en PATH", "instala Git for Windows", fatal=True)
+
+    print("\nadaptadores configurados")
+    cfg_agents = core.cfg().get("agents", {})
+    for role, rc in cfg_agents.items():
+        name = rc.get("adapter", "hermes")
+        if name in ("stub", "manual"):
+            line(True, f"{role}: {name}", "no necesita binario externo")
+            continue
+        base = (core.cfg().get("adapters", {}).get(name) or {}).get("cmd") or []
+        exe = base[0] if base else name
+        found = shutil.which(exe)
+        line(bool(found), f"{role}: {name}", found or f"'{exe}' no está en PATH")
+
+    print("\nopcionales")
+    line(bool(shutil.which("bash")), "bash", "solo para tests/smoke.sh (Git Bash o WSL)")
+    sdk = platform_compat.android_sdk()
+    line(bool(sdk), "SDK de Android", str(sdk) if sdk else "solo para stack = \"android\"; define ANDROID_HOME", fatal=False)
+    java = shutil.which("java")
+    line(bool(java), "JDK", java or "solo para compilar Android (JDK 17)")
+
+    print()
+    if problems:
+        print(f"{problems} problema(s) bloqueante(s). Sin eso el factory no arranca.")
+        return 1
+    print("listo: `validate --plan` y `run <spec>` deberían funcionar.")
+    return 0
 
 
 def cmd_status(_args) -> int:
@@ -302,6 +364,9 @@ def cmd_init(args) -> int:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="factory", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("doctor", help="check the environment (python, git, adapters, sdk)")
+    p.set_defaults(func=cmd_doctor)
 
     p = sub.add_parser("status", help="show the run ledger")
     p.set_defaults(func=cmd_status)
