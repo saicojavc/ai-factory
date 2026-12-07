@@ -1,5 +1,14 @@
 # AI Factory (base)
 
+**In English:** a software factory run by agents. Departments produce a binding design briefing, the
+spec fixes which files each stage may touch, work happens in an isolated git worktree, review runs in
+a clean context, and a set of deterministic gates — not the model — decides whether the change can be
+merged. One writer at a time by design. Pure Python standard library, no third-party dependencies;
+works with CLIs (Hermes, Claude Code) and with IDE agents through a file-marker adapter.
+`bash tests/smoke.sh` runs the suite.
+
+---
+
 Una fábrica de software con agentes: departamentos especializados, specs con propiedad de
 ficheros, worktrees aislados, revisión en contexto limpio, gates deterministas y un libro
 de cuentas de todo lo que pasó.
