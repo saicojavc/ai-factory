@@ -26,6 +26,12 @@ echo "== gate: stray file outside files_owned =="
 check "stray run blocked" 2 $?
 newest=$(ls -td runs/test-stray* | head -1)
 assert_json "$newest/result.json" "d['passed'] is False" "run not passed"
+assert_json "$newest/result.json" "d['stages']['guard']['ok'] is False" "guardián cortó la escritura"
+assert_json "$newest/result.json" "'rogue.py' in [i['file'] for i in d['stages']['guard']['incidents']]" "rogue.py identificado"
+# con el guardián apagado, el gate post-hoc sigue cazando lo mismo
+FACTORY_NO_GUARD=1 ./bin/factory run tests/fixtures/stray.toml --no-merge >/dev/null 2>&1
+check "stray run blocked sin guardián" 2 $?
+newest=$(ls -td runs/test-stray* | head -1)
 assert_json "$newest/result.json" "d['stages']['ownership']['ok'] is False" "ownership gate fired"
 assert_json "$newest/result.json" "'rogue.py' in d['stages']['ownership']['stray']" "rogue.py identified"
 
@@ -162,6 +168,9 @@ PY
   || { echo "  FAIL reglas web: $web_rules"; fail=$((fail+1)); }
 
 echo "== adaptador manual y departamento de diseno =="
+if FACTORY_STUB=1 python3 tests/test_guard.py >/dev/null 2>&1; then
+  echo "  ok   guardián de escritura (3 tests)"; pass=$((pass+1));
+else echo "  FAIL guardián de escritura"; fail=$((fail+1)); fi
 roles=$(FACTORY_STUB=1 python3 tests/test_permisos_roles.py 2>&1 | grep -cE "^Ran [0-9]+ tests|^OK")
 if FACTORY_STUB=1 python3 tests/test_permisos_roles.py >/dev/null 2>&1; then
   echo "  ok   permisos y modelo por rol (6 tests)"; pass=$((pass+1));

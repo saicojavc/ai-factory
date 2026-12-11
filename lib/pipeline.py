@@ -10,6 +10,7 @@ import time
 import agents
 import core
 import gitx
+import guard
 import platform_compat
 import spec as specmod
 import stack_android
@@ -113,12 +114,23 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         impl_body += ("\n## Design brief (binding — follow it exactly)\n\n"
                       + design_brief.read_text(encoding="utf-8")[:12000] + "\n")
     _write(impl_prompt, _prompt("implementer.md", impl_body, stack=stack))
-    impl = agents.call("implement", impl_prompt, wt,
-                       {"spec": spec, "manual_dir": str(run_dir / "manual")})
+    # Hook de escritura: mientras el implementador trabaja, lo que toque fuera de
+    # files_owned se revierte en el acto en vez de esperar al gate.
+    guard_on = os.environ.get("FACTORY_NO_GUARD") != "1" and gates.get("enforce_guard", True)
+    guardian = guard.FileGuard(wt, spec.get("files_owned", [])) if guard_on else None
+    if guardian:
+        guardian.start()
+    try:
+        impl = agents.call("implement", impl_prompt, wt,
+                           {"spec": spec, "manual_dir": str(run_dir / "manual")})
+    finally:
+        incidentes = guardian.stop() if guardian else []
     _write(run_dir / "impl.log", impl["output"])
     stage("implement", ok=impl["ok"], adapter=impl["adapter"],
           duration_s=impl["duration_s"], exit_code=impl["exit_code"],
+          tokens_est=impl.get("tokens_est"),
           log=core.rel(run_dir / "impl.log"))
+    stage("guard", ok=not incidentes, incidents=incidentes)
 
     committed = None
     if impl["ok"]:
@@ -214,6 +226,7 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
     limit = int(gates.get("max_blockers", 0))
     passed = (
         impl["ok"] and not no_changes
+        and stages.get("guard", {}).get("ok", True)
         and stages["ownership"]["ok"]
         and not boundary_violations
         and verdict["verdict"] == "pass"
@@ -248,8 +261,11 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         "stages": stages,
     }
     _write(run_dir / "result.json", json.dumps(result, indent=2, ensure_ascii=False))
+    tokens = sum(int(st.get("tokens_est") or 0) for st in stages.values() if isinstance(st, dict))
     core.ledger({"event": "run", "spec": spec["id"], "passed": passed, "merged": merged,
                  "run": core.rel(run_dir), "duration_s": result["duration_s"],
+                 "tokens_est": tokens,
+                 "guard_incidents": len(stages.get("guard", {}).get("incidents") or []),
                  "files": produced})
     return result
 

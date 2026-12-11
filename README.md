@@ -115,8 +115,11 @@ este script lo dice.
 
 ## Los gates (lo que de verdad decide)
 
-1. **Ownership** — si el implementador toca un fichero fuera de `files_owned`, falla. Sin
-   esto, cada agente "arregla" algo fuera de su alcance y las specs paralelas se pisan.
+1. **Guard + Ownership** — mientras el implementador trabaja, `lib/guard.py` vigila el
+   worktree cada segundo: lo que toque fuera de `files_owned` se restaura desde git (o se
+   borra, si es nuevo) **en el acto**, y el incidente bloquea el run. El gate posterior se
+   queda como segunda red: con `FACTORY_NO_GUARD=1` se comprueba que sigue cazando lo mismo.
+   Sin esto, cada agente "arregla" algo fuera de su alcance y las specs paralelas se pisan.
 2. **Checks** — comandos que corren en el worktree y salen con código distinto de 0 si
    algo se rompe. No los decide el modelo; los decide el shell. Un "NO TESTS RAN" (exit 5
    de unittest) cuenta como fallo, que es justo lo que quieres.
@@ -152,6 +155,13 @@ pagar dos modelos no tiene sentido. Los checks y el gate de ownership siguen igu
 Las lanes de un mismo nivel se ejecutan **en paralelo** cuando sus `files_owned` no se cruzan
 (lo garantiza `spec.plan`); las de un mismo lane, en orden.
 
+
+## Coste por run
+
+Cada stage anota `tokens_est` (~4 caracteres por token: sirve para saber qué rol se come el
+presupuesto, no para facturar) y el ledger del run suma el total, junto con
+`guard_incidents`. Con `models` por rol se ve de un vistazo si el caro está haciendo trabajo
+de barato.
 
 ## Estructura
 

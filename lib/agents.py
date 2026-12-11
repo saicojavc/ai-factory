@@ -17,6 +17,12 @@ def _env(extra: dict | None = None) -> dict:
 
 
 
+def _tokens_est(prompt_text: str, out: str) -> int:
+    """Estimación gruesa: ~4 caracteres por token. Sirve para saber qué rol se come
+    el presupuesto, no para facturar."""
+    return max(0, (len(prompt_text) + len(out)) // 4)
+
+
 def build_cmd(name: str, rc: dict, prompt_path, timeout: int) -> list[str]:
     """Construye el argv del adaptador. Separado de `call` para poder probarlo sin
     lanzar procesos: modelo, herramientas y permisos por rol."""
@@ -64,7 +70,7 @@ def call(role: str, prompt_path, cwd, ctx: dict, timeout: int | None = None) -> 
     if name == "stub":
         ok, out = _stub(role, cwd, ctx)
         return {"ok": ok, "adapter": "stub", "duration_s": round(time.time() - started, 1),
-                "exit_code": 0 if ok else 1, "output": out}
+                "exit_code": 0 if ok else 1, "output": out, "tokens_est": 0}
 
     if name == "manual":
         return _manual(role, prompt_path, cwd, ctx, timeout, started)
@@ -75,10 +81,12 @@ def call(role: str, prompt_path, cwd, ctx: dict, timeout: int | None = None) -> 
                               capture_output=True, text=True, timeout=timeout)
         out = (proc.stdout or "") + (("\n[stderr]\n" + proc.stderr) if proc.stderr else "")
         return {"ok": proc.returncode == 0, "adapter": name, "duration_s": round(time.time() - started, 1),
-                "exit_code": proc.returncode, "output": out}
+                "exit_code": proc.returncode, "output": out,
+                "tokens_est": _tokens_est(prompt_text, out)}
     except subprocess.TimeoutExpired as exc:
         return {"ok": False, "adapter": name, "duration_s": round(time.time() - started, 1),
-                "exit_code": 124, "output": f"timeout after {timeout}s\n{(exc.stdout or '')[:2000]}"}
+                "exit_code": 124, "output": f"timeout after {timeout}s\n{(exc.stdout or '')[:2000]}",
+                "tokens_est": _tokens_est(prompt_text, "")}
     except FileNotFoundError as exc:
         return {"ok": False, "adapter": name, "duration_s": 0.0, "exit_code": 127, "output": f"adapter not found: {exc}"}
 
