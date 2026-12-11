@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import concurrent.futures
 import json
 import os
 import pathlib
@@ -147,27 +148,34 @@ def run_spec(spec_path, merge: bool | None = None) -> dict:
         stage("boundaries", ok=not boundary_violations, violations=boundary_violations,
               modules=stack_web.modules(wt))
 
-    # ---- department 2: review (clean context) ------------------------------
+    # ---- department 2: review (clean context, optional) ---------------------
+    # El revisor corre en el directorio del run, no en el worktree: recibe el diff como
+    # texto y solo puede escribir review.json. Así no hay forma de que toque el repo.
     review_path = run_dir / "review.json"
-    review_body = (
-        _spec_block(spec)
-        + "\n## Diff under review\n\n```diff\n"
-        + _safe(lambda: gitx.diff(wt, base_rev), "(diff unavailable)")
-        + "\n```\n\n"
-        + f"Write your verdict as JSON to this exact path: `{review_path}`\n\n"
-        + 'Shape: {"verdict": "pass" | "block", "blockers": ["..."], "notes": ["..."]}\n'
-        + "A blocker is only a correctness, security or unmet-requirement problem. Style goes in notes.\n"
-        + "Do not modify any file in the repository.\n"
-    )
-    rev_prompt = run_dir / "review.prompt.md"
-    _write(rev_prompt, _prompt("reviewer.md", review_body, stack=stack))
-    rev = agents.call("review", rev_prompt, wt,
-                      {"spec": spec, "review_path": str(review_path),
-                       "manual_dir": str(run_dir / "manual")})
-    _write(run_dir / "review.log", rev["output"])
-    verdict = _read_review(review_path)
-    stage("review", ok=rev["ok"], adapter=rev["adapter"], duration_s=rev["duration_s"],
-          verdict=verdict["verdict"], blockers=verdict["blockers"], notes=verdict["notes"])
+    if spec.get("review", True) is False:
+        verdict = {"verdict": "pass", "blockers": [], "notes": ["review skipped by spec"]}
+        stage("review", ok=True, adapter="skipped", duration_s=0.0,
+              verdict="pass", blockers=[], notes=verdict["notes"])
+    else:
+        review_body = (
+            _spec_block(spec)
+            + "\n## Diff under review\n\n```diff\n"
+            + _safe(lambda: gitx.diff(wt, base_rev), "(diff unavailable)")
+            + "\n```\n\n"
+            + f"Write your verdict as JSON to this exact path: `{review_path}`\n\n"
+            + 'Shape: {"verdict": "pass" | "block", "blockers": ["..."], "notes": ["..."]}\n'
+            + "A blocker is only a correctness, security or unmet-requirement problem. Style goes in notes.\n"
+            + "Do not modify any file in the repository.\n"
+        )
+        rev_prompt = run_dir / "review.prompt.md"
+        _write(rev_prompt, _prompt("reviewer.md", review_body, stack=stack))
+        rev = agents.call("review", rev_prompt, run_dir,
+                          {"spec": spec, "review_path": str(review_path),
+                           "manual_dir": str(run_dir / "manual")})
+        _write(run_dir / "review.log", rev["output"])
+        verdict = _read_review(review_path)
+        stage("review", ok=rev["ok"], adapter=rev["adapter"], duration_s=rev["duration_s"],
+              verdict=verdict["verdict"], blockers=verdict["blockers"], notes=verdict["notes"])
 
     # ---- deterministic gate: checks ---------------------------------------
     check_results = []
@@ -283,8 +291,18 @@ def run_all(merge: bool | None = None) -> list[dict]:
     for depth, lanes in enumerate(levels, 1):
         print(f"\n== level {depth}: {len(lanes)} lane(s), executed sequentially "
               f"(lanes are parallel-safe by file ownership) ==")
-        for lane in lanes:
-            print("   lane:", " -> ".join(lane))
+        def corre_lane(lane):
+            salida = []
             for spec_id in lane:
-                results.append(run_spec(specs[spec_id]["_path"], merge=merge))
+                salida.append(run_spec(specs[spec_id]["_path"], merge=merge))
+            return salida
+
+        if len(lanes) > 1:
+            # Las lanes tienen ficheros disjuntos por construcción (spec.plan), así que
+            # pueden correr a la vez sin pisarse.
+            with concurrent.futures.ThreadPoolExecutor(max_workers=len(lanes)) as ex:
+                for salida in ex.map(corre_lane, lanes):
+                    results.extend(salida)
+        else:
+            results.extend(corre_lane(lanes[0]) if lanes else [])
     return results

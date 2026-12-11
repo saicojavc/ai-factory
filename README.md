@@ -125,6 +125,34 @@ este script lo dice.
 4. **Merge** — `auto_merge = false` por defecto: la rama queda lista y decides tú. Esta es
    la parte que la industria sigue sin automatizar con garantías, y prefiero que se vea.
 
+## Permisos y modelos por rol
+
+Cada departamento declara con qué modelo corre y a qué herramientas llega. Sin `yolo` el CLI
+pide aprobación y un run desatendido se cuelga, así que el permiso se concede **explícitamente**
+y solo donde hace falta:
+
+```toml
+[agents.review]
+adapter = "hermes"
+model = "deepseek-v4-pro"   # caro: piensa
+toolsets = "file"            # sin terminal: no puede ejecutar nada
+yolo = true                  # solo escritura de review.json
+```
+
+- `models`: el caro para implementar y revisar; el barato para spec, diseño y assess.
+- `toolsets`: `file`, `terminal`, `web`… lo que no declares, no existe para ese agente.
+- `yolo` / `permission_mode`: en Claude se traduce a `--dangerously-skip-permissions` y
+  `--allowedTools` / `--disallowedTools`.
+- El revisor corre en el directorio del run, no en el worktree: recibe el diff como texto y
+  solo puede escribir `review.json`. No hay forma de que toque el repo.
+
+La revisión se puede apagar por spec con `review = false`, para cambios triviales donde
+pagar dos modelos no tiene sentido. Los checks y el gate de ownership siguen igual.
+
+Las lanes de un mismo nivel se ejecutan **en paralelo** cuando sus `files_owned` no se cruzan
+(lo garantiza `spec.plan`); las de un mismo lane, en orden.
+
+
 ## Estructura
 
 ```

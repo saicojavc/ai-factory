@@ -8,37 +8,47 @@ auto_merge = false
 
 [agents.spec]
 adapter = "hermes"
+model = "deepseek-flash"
+toolsets = "file"
 timeout_s = 420
 max_turns = 25
-extra_args = ["--yolo"]
+yolo = true
 
 [agents.implement]
 adapter = "hermes"
+model = "deepseek-v4-pro"
+toolsets = "file,terminal"
 timeout_s = 2400
 max_turns = 110
-extra_args = ["--yolo"]
+yolo = true
 
 [agents.review]
 adapter = "hermes"
+model = "deepseek-v4-pro"
+toolsets = "file"
 timeout_s = 1200
 max_turns = 50
-extra_args = ["--yolo"]
+yolo = true
 
 # Departamento de opinión sobre una propuesta (producto, no código). Se invoca con
 # `bin/factory assess <documento>`; puede buscar en web para verificar precios y leyes.
 [agents.assess]
 adapter = "hermes"
+model = "deepseek-flash"
+toolsets = "web,file"
 timeout_s = 1500
 max_turns = 60
-extra_args = ["--yolo"]
+yolo = true
 
 # Departamento de diseño: produce un briefing vinculante (depts/design.md) que se inyecta
 # en el prompt del implementador. Se activa por spec con `design = true`.
 [agents.design]
 adapter = "hermes"
+model = "deepseek-flash"
+toolsets = "file"
 timeout_s = 900
 max_turns = 40
-extra_args = ["--yolo"]
+yolo = true
 
 [adapters.hermes]
 cmd = ["hermes", "chat"]

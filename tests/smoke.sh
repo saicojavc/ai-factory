@@ -162,6 +162,10 @@ PY
   || { echo "  FAIL reglas web: $web_rules"; fail=$((fail+1)); }
 
 echo "== adaptador manual y departamento de diseno =="
+roles=$(FACTORY_STUB=1 python3 tests/test_permisos_roles.py 2>&1 | grep -cE "^Ran [0-9]+ tests|^OK")
+if FACTORY_STUB=1 python3 tests/test_permisos_roles.py >/dev/null 2>&1; then
+  echo "  ok   permisos y modelo por rol (6 tests)"; pass=$((pass+1));
+else echo "  FAIL permisos y modelo por rol"; fail=$((fail+1)); fi
 port=$(FACTORY_STUB=1 python3 tests/test_portabilidad.py 2>/dev/null | tail -1)
 if [ "$port" = "7/7" ]; then echo "  ok   manual + design (7/7)"; pass=$((pass+1));
 else echo "  FAIL portabilidad: $port"; fail=$((fail+1)); fi

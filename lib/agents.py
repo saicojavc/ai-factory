@@ -16,6 +16,42 @@ def _env(extra: dict | None = None) -> dict:
     return env
 
 
+
+def build_cmd(name: str, rc: dict, prompt_path, timeout: int) -> list[str]:
+    """Construye el argv del adaptador. Separado de `call` para poder probarlo sin
+    lanzar procesos: modelo, herramientas y permisos por rol."""
+    base = core.adapter_cmd(name)
+    with open(prompt_path, "r", encoding="utf-8") as fh:
+        prompt_text = fh.read()
+    cmd = list(base)
+    if name == "hermes":
+        if rc.get("model"):
+            cmd += ["-m", str(rc["model"])]
+        if rc.get("toolsets"):
+            cmd += ["-t", str(rc["toolsets"])]
+        cmd += ["--query-file", str(prompt_path), "-Q",
+                "--max-turns", str(rc.get("max_turns", 40)),
+                "--run-budget", str(timeout)]
+        # Permisos: sin `--yolo` el CLI pide aprobación y un run desatendido se cuelga,
+        # así que cada rol lo declara explícitamente. Por defecto, no.
+        if rc.get("yolo"):
+            cmd += ["--yolo"]
+    else:
+        if rc.get("model"):
+            cmd += ["--model", str(rc["model"])]
+        if rc.get("permission_mode"):
+            cmd += ["--permission-mode", str(rc["permission_mode"])]
+        if rc.get("allowed_tools"):
+            cmd += ["--allowedTools", str(rc["allowed_tools"])]
+        if rc.get("disallowed_tools"):
+            cmd += ["--disallowedTools", str(rc["disallowed_tools"])]
+        if rc.get("yolo"):
+            cmd += ["--dangerously-skip-permissions"]
+        cmd += [prompt_text]
+    cmd += [str(x) for x in rc.get("extra_args", [])]
+    return cmd
+
+
 def call(role: str, prompt_path, cwd, ctx: dict, timeout: int | None = None) -> dict:
     """Run one department. Returns {ok, adapter, duration_s, exit_code, output}."""
     rc = core.role_cfg(role)
@@ -33,17 +69,7 @@ def call(role: str, prompt_path, cwd, ctx: dict, timeout: int | None = None) -> 
     if name == "manual":
         return _manual(role, prompt_path, cwd, ctx, timeout, started)
 
-    base = core.adapter_cmd(name)
-    prompt_text = open(prompt_path, "r", encoding="utf-8").read()
-    cmd = list(base)
-    if name == "hermes":
-        cmd += ["--query-file", str(prompt_path), "-Q",
-                "--max-turns", str(rc.get("max_turns", 40)),
-                "--run-budget", str(timeout)]
-    else:
-        cmd += [prompt_text]
-    cmd += [str(x) for x in rc.get("extra_args", [])]
-
+    cmd = build_cmd(name, rc, prompt_path, timeout)
     try:
         proc = subprocess.run(cmd, cwd=str(cwd), env=_env({"FACTORY_SPEC": ctx.get("spec", {}).get("id", "")}),
                               capture_output=True, text=True, timeout=timeout)
