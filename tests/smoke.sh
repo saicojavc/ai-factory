@@ -179,6 +179,10 @@ port=$(FACTORY_STUB=1 python3 tests/test_portabilidad.py 2>/dev/null | tail -1)
 if [ "$port" = "7/7" ]; then echo "  ok   manual + design (7/7)"; pass=$((pass+1));
 else echo "  FAIL portabilidad: $port"; fail=$((fail+1)); fi
 
+echo "== cli =="
+if ./bin/factory --version | grep -q "^factory "; then echo "  ok   --version"; pass=$((pass+1));
+else echo "  FAIL --version"; fail=$((fail+1)); fi
+
 echo "== ledger =="
 if [ -s state/ledger.jsonl ]; then echo "  ok   ledger exists"; pass=$((pass+1));
 else echo "  FAIL ledger missing"; fail=$((fail+1)); fi

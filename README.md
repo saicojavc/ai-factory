@@ -1,11 +1,15 @@
-# AI Factory (base)
+# AI Factory
+
+[![tests](https://github.com/saicojavc/ai-factory/actions/workflows/tests.yml/badge.svg)](https://github.com/saicojavc/ai-factory/actions/workflows/tests.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
 **In English:** a software factory run by agents. Departments produce a binding design briefing, the
 spec fixes which files each stage may touch, work happens in an isolated git worktree, review runs in
 a clean context, and a set of deterministic gates — not the model — decides whether the change can be
 merged. One writer at a time by design. Pure Python standard library, no third-party dependencies;
 works with CLIs (Hermes, Claude Code) and with IDE agents through a file-marker adapter.
-`bash tests/smoke.sh` runs the suite.
+`bash tests/smoke.sh` runs the suite. History in [CHANGELOG.md](CHANGELOG.md); how to contribute in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -20,7 +24,7 @@ las decisiones y la revisión se convierte en el cuello de botella real.
 
 ## Requisitos
 
-- Python 3.10 o superior, **sin dependencias de terceros**: todo el `lib/` es biblioteca estándar.
+- Python 3.11 o superior, **sin dependencias de terceros**: todo el `lib/` es biblioteca estándar.
 - Un CLI de agente en el `PATH` que acepte un prompt y trabaje sobre un directorio: `hermes`,
   `claude` o el `stub` que trae el propio repo para probar el flujo sin gastar tokens.
 - `git` con soporte de worktrees (cualquier versión de los últimos años).
@@ -56,7 +60,7 @@ que el implementador recibe dentro de su prompt. Ver `skills/README.md`.
 
 ## Windows
 
-Lo que hay que tener instalado: **Python 3.10+** (desde python.org, marcando *Add python.exe to
+Lo que hay que tener instalado: **Python 3.11+** (desde python.org, marcando *Add python.exe to
 PATH*) y **Git for Windows**. Nada más para el núcleo. `bash` solo si vas a correr el smoke.
 
 ```powershell

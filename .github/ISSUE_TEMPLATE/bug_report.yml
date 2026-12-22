@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in the factory or in a gate does not do what the docs say.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Command, spec or file involved. Paste the exit code and the last lines of output.
+      placeholder: |
+        $ ./bin/factory run specs/foo.toml
+        exit 2
+        ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Factory version / commit
+      placeholder: output of `./bin/factory --version`
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Python, OS and adapter
+      placeholder: Python 3.12 · Ubuntu 24.04 · adapter=hermes
+    validations:
+      required: true

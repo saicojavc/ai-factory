@@ -1,0 +1,25 @@
+name: Feature / department proposal
+description: A new gate, adapter, stack or department.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve
+      description: Concrete case, not a hypothetical.
+    validations:
+      required: true
+
+  - type: textarea
+    id: design
+    attributes:
+      label: How it would fit
+      description: Which department, which files it may touch, which gate decides pass/fail. A gate that a model can talk its way out of is not a gate.
+    validations:
+      required: true
+
+  - type: textarea
+    id: tests
+    attributes:
+      label: How it would be tested without tokens
+      description: tests/smoke.sh runs with FACTORY_STUB=1. New behaviour should be exercisable that way.

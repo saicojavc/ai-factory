@@ -8,6 +8,15 @@ import os
 import pathlib
 import sys
 
+__version__ = "0.3.0"
+
+if sys.version_info < (3, 11):
+    sys.exit(
+        "factory needs Python 3.11 or newer (found "
+        + sys.version.split()[0]
+        + "): tomllib, in the standard library since 3.11, reads factory.toml and specs."
+    )
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 
 import agents  # noqa: E402
@@ -35,7 +44,7 @@ def cmd_doctor(_args) -> int:
 
     print("entorno")
     py = sys.version_info
-    line(py >= (3, 10), f"Python {platform.python_version()}", sys.executable, fatal=True)
+    line(py >= (3, 11), f"Python {platform.python_version()}", sys.executable + " (needs 3.11+ for tomllib)", fatal=True)
     print(f"  [info ] sistema: {platform_compat.summary()['os']} · comando: {platform_compat.summary()['python']} bin{'\\' if os.name == 'nt' else '/'}factory")
 
     print("\ngit y worktrees")
@@ -363,6 +372,7 @@ def cmd_init(args) -> int:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="factory", description=__doc__)
+    ap.add_argument("--version", action="version", version=f"factory {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("doctor", help="check the environment (python, git, adapters, sdk)")
