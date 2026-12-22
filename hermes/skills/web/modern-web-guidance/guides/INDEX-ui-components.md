@@ -1,0 +1,24 @@
+# Índice · ui-components
+
+- `ui-components/accordion.md` — **Accordion**: Build accordions from a set of adjacent `details` elements.
+- `ui-components/app-menus.md` — **Build an application menu bar**: An application menu bar (File, Edit, View, Help) is a row of menus that behaves as one widget: one `Tab` stop, `ArrowLeft` and `Ar
+- `ui-components/breadcrumbs.md` — **Build breadcrumbs**: Breadcrumbs show where the user is in a site hierarchy and link to each ancestor page.
+- `ui-components/card.md` — **Build a Card**: A card groups one related piece of content or one choice. It is a visual pattern, not a fixed semantic or interaction model, so pr
+- `ui-components/carousel.md` — **Build a carousel**: Build a carousel for a finite set of related items. Use native scrolling and CSS scroll snap as the foundation; add HTML previous/
+- `ui-components/checkbox.md` — **Styling Checkboxes**: Use semantic, accessible HTML with each checkbox associated with its label, either by nesting the `<input>` inside the `<label>` o
+- `ui-components/copy-button.md` — **Copy button**: Build a button that copies the text of another element (code block, inline value, read-only field) or the current selection. Decla
+- `ui-components/dark-mode-toggle.md` — **Dark mode toggles**: A dark mode toggle lets users override the system color scheme for one site.
+- `ui-components/dialog.md` — **Dialog**: Use the native `<dialog>` element for modal and non-modal dialogs. It provides the accessibility semantics, focus handling, top-la
+- `ui-components/hovercard.md` — **Build an interactive hovercard**: Hovercards provide an interactive preview of content when a user expresses interest in a link (via hover or focus). This is shown 
+- `ui-components/menu.md` — **Build a popup menu**: This guide covers one popup menu: a list of commands or links that users move through with arrow keys. What opens it does not matt
+- `ui-components/navbar.md` — **Responsive Site Navigation**: Build a site navigation bar that uses one semantic navigation tree at every size, presents a native popover when the links do not 
+- `ui-components/navigation-drawer.md` — **Navigation Drawer**: A navigation drawer is a panel that slides in from the edge of the viewport over the page content, dimming everything behind it. I
+- `ui-components/persistent-app-tours.md` — **Creating Persistent App Tours**: Onboarding tours require overlays that persist while users interact with the highlighted features. Unlike auto popovers, manual po
+- `ui-components/persistent-toast-notifications.md` — **Creating Toast Notifications**: Toast notifications are transient status messages. Unlike menus, they should not close when a user interacts with other parts of t
+- `ui-components/progress-ring.md` — **Progress ring**: A progress ring (or circular progress bar) provides visual feedback on the status of a task. Unlike a linear progress bar, its cir
+- `ui-components/progress.md` — **Build a Styled Progress Bar**: The `<progress>` element is the semantic way to represent the completion progress of a task, like downloading or uploading informa
+- `ui-components/scrollspy.md` — **Build a Scrollspy Navigation**: A scrollspy navigation is a common UI pattern that automatically highlights the navigation link corresponding to the section of th
+- `ui-components/spinner.md` — **Loading spinner**: A loading spinner (or activity indicator) informs users that a process is underway when the exact duration is unknown. Unlike a pr
+- `ui-components/stack-drill-down.md` — **Stack Drill Down**: A stack drill-down is a hierarchical navigation pattern, common in mobile apps, where activating a link pushes a new full-screen v
+- `ui-components/tabs.md` — **Tabbed interfaces**: Instead of manually implementing a roving tabindex or ARIA activedescendant pattern to meet the focus management requirement of th
+- `ui-components/toolbar.md` — **Build a toolbar**: A toolbar groups related controls (formatting, alignment, view options) into one composite widget with a **single tab stop**. User

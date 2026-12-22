@@ -1,0 +1,24 @@
+# Índice · visual-design
+
+- `visual-design/adapt-scrollbar-to-contrast-preferences.md` — **Adapt scrollbar to high-contrast preferences**: Users who enable high-contrast modes in their operating system or browser expect UI elements (like scrollbars) to be extremely leg
+- `visual-design/apply-webgl-shaders.md` — **Apply WebGL shaders to HTML content**: WebGL shaders provide powerful GPU-accelerated visual effects, enabling advanced capabilities like dynamic ripple distortions, lig
+- `visual-design/browser-ui-theming.md` — **Theming browser-generated UI**: Most browser-generated UI can be customized to some extent using CSS.
+- `visual-design/color.md` — **Color**: **Don't use color alone to indicate the presence of a user interface component or its state**: Use iconography and/or shape to hel
+- `visual-design/complex-shapes.md` — **Complex Shapes**: To clip elements to complex, free-form shapes like brush strokes or organic textures, use CSS Masking (`mask-image`). While `clip-
+- `visual-design/contrast-color.md` — **Ensure text readability with dynamic background colors**: When building reusable UI components (like badges, buttons, headers, or footers) or supporting customizable themes, ensuring text 
+- `visual-design/custom-text-decorations.md` — **Custom text decorations**: Use the native `text-decoration` properties to style underlines, overlines, and strikethroughs, instead of faking them with border
+- `visual-design/customize-scrollbar-color-and-thickness.md` — **Customize the color or thickness of a scrollbar**: You can customize the appearance of scrollbars using the standard CSS properties `scrollbar-color` and `scrollbar-width`.
+- `visual-design/dark-mode.md` — **Dark mode**: The `color-scheme` property indicates which color schemes (such as light or dark) your page supports. This informs the browser tha
+- `visual-design/equal-width-text-lines.md` — **Equal-Width Text Lines**: Poster-style lockups where each line is scaled so it spans the container's full width can create visually striking headings.
+- `visual-design/export-html-media-from-canvas.md` — **Export HTML content from canvas**: Web applications frequently need to capture and export rich HTML content—such as customized dashboards, styled documents, or inter
+- `visual-design/expose-canvas-content-to-browser-features.md` — **Expose canvas content to browser features**: Regular `<canvas>` content is not exposed to browser features such as screen readers, indexing, translation tools, accessibility a
+- `visual-design/improve-text-layout-and-legibility.md` — **Improve Text Layout and Legibility**: The layout of text, particularly at the ends of lines and ends of paragraphs, can impact the legibility and aesthetic appeal of a 
+- `visual-design/interactive-content-in-3d-scenes.md` — **Enable interactive HTML content in 3D scenes**: The HTML-in-Canvas API allows rendering real DOM directly inside a canvas element. When applied to 3D rendering contexts like WebG
+- `visual-design/precise-text-alignment.md` — **Precise Text Alignment**: Browsers automatically add extra whitespace above and below text characters to accommodate line-height and font-specific metrics l
+- `visual-design/shaped-cutouts.md` — **Shaped Cutouts**: CSS Masking allows you to clip an element to a custom shape, such as adding a notch to a card or creating a shaped border. When co
+- `visual-design/soft-edge-content-fade.md` — **Soft Edge Content Fade**: To apply a transparency gradient to the edges of a container (e.g., to indicate more content is available to scroll or to fade out
+- `visual-design/typography.md` — **Typography**: - Use unitless numbers for `line-height` (e.g., `1.5`) to ensure relative scaling during font-size inheritance.
+- `visual-design/visual-effects.md` — **Visual effects**: - Layer multiple shadows for realistic soft depth effects.
+- `visual-design/visually-stable-font-fallbacks.md` — **Visually Stable Font Fallbacks**: When web fonts load, they often replace a fallback font that has different dimensions, even if both are set to the same `font-size
+- `visual-design/visually-stable-mixed-fonts.md` — **Visually Stable Mixed Fonts**: When mixing different font families, for instance when inserting inline code snippets, or switching out font families for differen
+- `visual-design/visually-texture-content.md` — **Visually Texture Content**: To apply realistic weathering or texture patterns (like grunge, noise, or paper texture) to an element, use CSS Masking (`mask-ima

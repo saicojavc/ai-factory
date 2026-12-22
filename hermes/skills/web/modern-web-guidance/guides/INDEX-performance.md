@@ -1,0 +1,28 @@
+# Índice · performance
+
+- `performance/batch-analytics-events.md` — **Debounce and batch multiple analytics events**: Most analytics, telemetry, and Core Web Vitals analytics data is lower priority than responding to the user, so you can safely def
+- `performance/break-up-long-tasks.md` — **Break Up Long Tasks**: Heavy computations or long loops can block the main thread, delaying event handlers and causing poor Interaction to Next Paint (IN
+- `performance/calculate-total-foreground-time.md` — **Calculate total foreground time**: This guide details how to accurately calculate the total time a user spends actively viewing a page. Traditional metrics like time
+- `performance/conditional-async-dependencies.md` — **Conditional Async Dependencies**: Top-level `await` allows modules to act as asynchronous functions, meaning they can pause module execution to await promises. This
+- `performance/defer-rendering-heavy-content.md` — **Defer rendering heavy content**: Web pages with extensive content—such as infinite scrolls, complex dashboards, or dense articles can suffer from slow initial rend
+- `performance/defer-work-until-scroll-ends.md` — **Defer Work Until Scroll Ends**: Scrolling on the web should be smooth and responsive. Executing heavy tasks—such as layout recalculations, analytics data beacons 
+- `performance/deliver-optimized-decorative-images.md` — **Deliver Optimized Decorative Images**: Delivering optimized decorative images via CSS improves perceived performance without sacrificing visual quality. By using the `im
+- `performance/deprioritize-background-fetches.md` — **Deprioritize background fetches**: When a page performs multiple simultaneous network requests, they often compete for the same bandwidth. Non-critical data such as 
+- `performance/detect-initial-visibility-state.md` — **Detect Initial Visibility State**: Determining if a page was initially loaded in the background (e.g., opened in a new background tab) is critical for accurate perfo
+- `performance/efficient-background-processing.md` — **Efficient Background Processing**: Pause heavy background tasks when a component is not being rendered by the browser to conserve system resources and battery life.
+- `performance/faster-spa-view-transitions.md` — **Faster SPA View Transitions via State Caching**: Enable instant navigation between views in a Single-Page Application (SPA) by caching the rendered state of inactive views instead
+- `performance/flicker-free-client-side-ab-testing.md` — **Flicker-Free Client-Side A/B Testing**: Client-side A/B testing tools work by loading a script that modifies the DOM after the browser has already begun constructing the 
+- `performance/full-session-analytics.md` — **Reliably measure full-session analytics and telemetry**: To reliably track analytics, Core Web Vitals, and telemetry data that covers the entirety of a user's visit to a web page (not jus
+- `performance/identify-heavy-scripts.md` — **Identify heavy-running JavaScript**: Heavy-running JavaScript can have a detrimental effect on both page load performance and interactivity. Modern web applications ar
+- `performance/identify-inp-causes.md` — **Identify causes of poor INP**: Poor responsiveness to interactions leads to a poor impression of a page being slow or even completely broken. Interaction to Next
+- `performance/improve-next-page-load-performance.md` — **Improve next page load performance**: One of the most effective ways to improve page load performance for users navigating a site is to initiate loading the next page t
+- `performance/interaction-paint-timing.md` — **Measure interaction and soft-navigation paint timing**: Standard paint and responsiveness metrics leave a measurement gap after the initial page load:
+- `performance/interactions-in-complex-layouts.md` — **Optimizing Interactions in Complex Layouts**: Maintain high frame rates (60FPS) and eliminate interaction latency during drag-and-drop or heavy mutations in complex, multi-colu
+- `performance/lazy-load-video-and-audio.md` — **Lazy load video and audio**: Media elements (`<video>` and `<audio>`) and their associated resources (such as `<video poster>` images and preloaded metadata) c
+- `performance/optimize-image-priority.md` — **Optimize image priority**: Browsers use heuristics to assign loading priorities to images, but these defaults may not always align with your page's Largest C
+- `performance/optimize-preload-priority.md` — **Optimize preload priority**: Preloading resources with `<link rel="preload">` signals to the browser that a resource will be needed soon. However, preloads inh
+- `performance/optimize-script-priority.md` — **Optimize script priority**: Browsers assign default priorities to scripts based on where they appear in the document and whether they have attributes like `as
+- `performance/out-of-order-html-streaming.md` — **Out-of-Order (OOO) HTML Streaming**: Out-of-Order (OOO) HTML Streaming (also known as Declarative Partial Updates) is an alternative to the traditional "top-to-bottom"
+- `performance/performance.md` — **Performance**: The Critical Rendering Path dictates how quickly the browser converts HTML, CSS, and JavaScript into painted pixels.
+- `performance/resolution-optimized-pseudo-elements.md` — **Resolution Optimized Pseudo Elements**: Using resolution-optimized images in CSS pseudo-elements (like `::before` or `::after`) allows you to add decorative icons or stru
+- `performance/schedule-tasks-by-priority.md` — **Schedule Tasks By Priority**: When building complex web applications, tasks have different levels of urgency. Completing tasks for the current view is more impo

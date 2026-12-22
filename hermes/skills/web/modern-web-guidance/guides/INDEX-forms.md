@@ -1,0 +1,21 @@
+# Índice · forms
+
+- `forms/animated-select-picker.md` — **Animated Select Picker**: The customizable select API offers a declarative, CSS-driven way to animate `<select>` elements and their dropdown pickers. By com
+- `forms/autofill-address-form.md` — **Build an address form that follows best practice**: Create a form that makes it as easy as possible for users to enter address data on desktop and mobile. Ensure the form makes the m
+- `forms/autofill-highlight-inputs.md` — **Customize the styling of autofilled form fields**: Use the CSS `:autofill` pseudo-class to replace the browser's default highlight for autofilled `<input>`, `<select>`, and `<textar
+- `forms/autofill-payment-form.md` — **Build a payment form that follows best practice**: Payment forms are the single most critical part of the checkout process. Poor payment form design is a common cause of shopping ca
+- `forms/autofill-sign-in-form.md` — **Build a sign-in form that follows best practice**: Use cross-platform browser features to build sign-in forms that are secure, accessible and easy to use.
+- `forms/autofill-sign-up-form.md` — **Build a sign-up form that follows best practice**: Use cross-platform browser features to build sign-up forms that are secure, accessible and easy to use.
+- `forms/brand-consistent-forms.md` — **Brand-Consistent Forms**: Customizing standard HTML form elements like checkboxes and radio buttons has historically been difficult. Developers often faced 
+- `forms/branded-select-styling.md` — **Branded Select Styling**: The customizable select API offers a declarative, CSS-driven way to style `<select>` elements to perfectly match your brand's desi
+- `forms/custom-select-picker-layouts.md` — **Custom Select Picker Layouts**: The CSS property `appearance: base-select` unlocks the ability to style a `<select>` element and its picker (via `::picker(select)
+- `forms/form-fields-automatically-fit-contents.md` — **Form Fields Automatically Fit Contents**: By default, form controls like `<input>`, `<textarea>`, and `<select>` have fixed dimensions. Their sizes remain constant, regardl
+- `forms/forms.md` — **Forms**: - **DO** use the `<form>` element to wrap interactive controls for data collection.
+- `forms/ime-safe-enter-submit.md` — **IME-safe enter-to-submit**: Many chat interfaces submit their message when the user presses `Enter` in a `<textarea>`.
+- `forms/required-field-feedback.md` — **Required Field Feedback**: Marking required fields with an error state immediately upon page load can be confusing. Ideally, a required field should only loo
+- `forms/rich-media-picker.md` — **Rich Media Picker (Customizable Select)**: The native `<select>` element was historically difficult to style and could only contain plain text options. The `appearance: base
+- `forms/select-menu-interaction.md` — **Select Menu Interaction**: For mandatory dropdowns (e.g., "Choose a Country"), standard validation flags the field as invalid immediately if the default opti
+- `forms/slider.md` — **Brand-Consistent Range Slider**: Use a labeled `<input type="range">` rather than recreating a slider with `<div>` elements or custom pointer handlers. The native 
+- `forms/sms-otp-form.md` — **SMS OTP form verification**: Delivering a one-time passcode (OTP) via SMS is a common flow for phone number verification, account recovery, step-up authenticat
+- `forms/switch.md` — **Build Accessible Switch Controls**: Use the HTML `switch` attribute on `<input type="checkbox" switch>` with an associated `<label>` to build a binary on/off toggle t
+- `forms/validate-input-after-interaction.md` — **Validate Input After Interaction**: Displaying validation errors the moment a user focuses on a field and starts typing is premature and distracting. For example, as 
